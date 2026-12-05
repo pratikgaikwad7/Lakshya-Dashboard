@@ -1,7 +1,7 @@
 import json
 
 from exceptions import ConflictError, NotFoundError
-from models.db import get_db_connection
+from models.db import decode_json, get_db_connection
 from schemas.placements import PLACEMENT_FIELDS
 from security.access import authorize_student_plant
 
@@ -15,7 +15,7 @@ def get_placements(student_id):
         semesters = {}
         for row in cursor:
             for field in ('skills', 'achievements'):
-                row[field] = json.loads(row[field])
+                row[field] = decode_json(row[field])
             row['days'] = (row['end_date'] - row['start_date']).days + 1 if row['end_date'] else None
             semesters[row['semester']] = row
         return semesters
@@ -40,7 +40,7 @@ def placement_profiles(student, saved):
 def get_placement_options(plant=None):
     with get_db_connection() as connection, connection.cursor(dictionary=True) as cursor:
         query = """
-            SELECT DISTINCT plant_location, department, `function`, reporting_manager
+            SELECT DISTINCT plant_location, department, function, reporting_manager
             FROM students
         """
         if plant:
@@ -90,14 +90,14 @@ def save_placement(student_id, semester, values, placement_id=None, revision=Non
         if placement_id is None:
             cursor.execute("""
                 INSERT INTO student_placements
-                    (student_id, semester, plant_location, department, `function`,
+                    (student_id, semester, plant_location, department, function,
                      reporting_manager, bc_no, start_date, end_date, skills, achievements)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """, (student_id, semester, *data))
         else:
             cursor.execute("""
                 UPDATE student_placements
-                SET plant_location = %s, department = %s, `function` = %s,
+                SET plant_location = %s, department = %s, function = %s,
                     reporting_manager = %s, bc_no = %s, start_date = %s, end_date = %s,
                     skills = %s, achievements = %s, revision = revision + 1
                 WHERE student_id = %s AND semester = %s AND id = %s

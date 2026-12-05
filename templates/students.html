@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/students.css') }}">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
-<body class="students-page text-slate-800 antialiased" data-can-view-evaluations="{{ 'true' if can_view_evaluations else 'false' }}">
+<body class="students-page text-slate-800 antialiased" data-can-view-evaluations="{{ 'true' if can_view_evaluations else 'false' }}" {% if batch %}data-cohort-year="{{ batch.year_key }}" data-cohort-batch="{{ batch.batch_key }}"{% endif %}>
 
     <!-- Hidden File Input for Excel Upload -->
     <input type="file" id="excelUploadInput" accept=".xlsx" class="hidden">
@@ -27,7 +27,7 @@
         <div class="students-header__inner w-full">
             <div class="flex justify-between items-center">
                 <div class="students-title flex items-center">
-                        <a href="{{ url_for('admin.admin_dashboard') }}" class="students-back-link" aria-label="Back to dashboard" title="Back">
+                        <a href="{{ url_for('students.index', tab='completed' if batch and batch.completed else 'ongoing') }}" class="students-back-link" aria-label="Back to batches" title="Back to batches">
                             <i class="fas fa-arrow-left"></i>
                         </a>
                         <div class="students-title__icon flex items-center justify-center">
@@ -43,8 +43,8 @@
     <main class="students-main w-full">
         <div class="students-command-bar md:flex md:items-center md:justify-between">
             <div class="flex-1 min-w-0">
-                <h2>All Trainees</h2>
-                <p>Manage trainee profiles and records</p>
+                <h2>{{ batch.academic_year ~ ' · ' ~ batch.batch_label if batch else 'All Trainees' }}</h2>
+                <p>{% if batch %}{{ 'Completed' if batch.completed else 'Ongoing' }} batch · Manage trainee profiles and records{% else %}Manage trainee profiles and records across all batches{% endif %}</p>
             </div>
             <div class="students-command-actions flex">
                 <button id="studentFilterToggle" type="button" onclick="toggleStudentFilters()" aria-controls="studentFilterSidebar" aria-expanded="false" class="students-filter-toggle inline-flex items-center border text-sm font-bold text-white transition-colors w-full justify-center md:w-auto">
@@ -98,7 +98,7 @@
                     </select>
                 </div>
 
-                <div>
+                <div {% if batch %}hidden{% endif %}>
                     <label for="filter_year" class="lakshya-filter-label">
                         <i class="fas fa-calendar mr-1 text-slate-400"></i> Year
                     </label>
@@ -126,7 +126,7 @@
                     </select>
                 </div>
 
-                <div>
+                <div {% if batch %}hidden{% endif %}>
                     <label for="filter_batch_no" class="lakshya-filter-label">
                         <i class="fas fa-hashtag mr-1 text-slate-400"></i> Batch
                     </label>
@@ -186,6 +186,13 @@
         <button id="studentFilterOverlay" type="button" onclick="toggleStudentFilters(false)" class="students-filter-overlay hidden" aria-label="Close filters"></button>
 
         <!-- Table -->
+        <div class="students-results-bar">
+            <p id="studentResultCount" role="status" aria-live="polite">Loading students…</p>
+            {% if batch %}<a href="{{ url_for('students.index', tab='completed' if batch.completed else 'ongoing') }}">Change batch <i class="fas fa-arrow-right" aria-hidden="true"></i></a>{% endif %}
+        </div>
+        <div id="studentLoadError" class="students-load-error" role="alert" hidden>
+            Could not load students. <button type="button" onclick="loadStudents()">Try again</button>
+        </div>
         <div class="students-data-card overflow-hidden">
             <div class="students-data-scroll overflow-x-auto">
                 <table class="students-data-grid min-w-full">

@@ -88,7 +88,7 @@ Lakshya Dashboard provides a single operational view of trainee records and thei
 ## 7. Out of scope for this refactor
 
 - Changing score formulas, statuses, role definitions, or visual design
-- Replacing MySQL or Flask
+- Replacing Flask or changing evaluation business rules
 - Adding new business workflows
 - Production deployment automation
 - Redesigning the supplied Excel formats

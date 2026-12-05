@@ -1,4 +1,5 @@
 from models.db import get_db_connection
+from models.students.helpers import normalize_plant_location
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -14,34 +15,10 @@ class User(UserMixin):
 
 
 def init_user_db():
-    conn = get_db_connection()
-    cursor = conn.cursor()
+    """Initialize the PostgreSQL baseline shared by all application models."""
+    from models.database_schema import initialize_database
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            username VARCHAR(255) NOT NULL UNIQUE,
-            password VARCHAR(255) NOT NULL,
-            role VARCHAR(100) NOT NULL,
-            plant_location VARCHAR(100),
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    # Check if plant_location column exists (migration safety)
-    cursor.execute("""
-        SELECT COUNT(*) FROM information_schema.columns
-        WHERE table_schema = DATABASE()
-        AND table_name = 'users'
-        AND column_name = 'plant_location'
-    """)
-    exists = cursor.fetchone()[0]
-
-    if not exists:
-        cursor.execute("ALTER TABLE users ADD COLUMN plant_location VARCHAR(100)")
-
-    conn.commit()
-    conn.close()
+    initialize_database()
 
 
 def check_user_login(username, password):
@@ -55,7 +32,7 @@ def check_user_login(username, password):
     # Query user by username only
     cursor.execute("""
         SELECT * FROM users
-        WHERE username = %s
+        WHERE LOWER(username) = LOWER(%s)
     """, (username,))
 
     user = cursor.fetchone()
@@ -102,15 +79,20 @@ def add_user(username, password, role, plant_location=None):
     conn = get_db_connection()
     cursor = conn.cursor()
 
+    plant_location = normalize_plant_location(plant_location)
     hashed_password = generate_password_hash(password)
 
-    cursor.execute("""
-        INSERT INTO users (username, password, role, plant_location)
-        VALUES (%s, %s, %s, %s)
-    """, (username, hashed_password, role, plant_location))
-
-    conn.commit()
-    conn.close()
+    try:
+        cursor.execute("""
+            INSERT INTO users (username, password, role, plant_location)
+            VALUES (%s, %s, %s, %s)
+        """, (username, hashed_password, role, plant_location))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def update_user_credentials(user_id, username, password=None):
@@ -158,7 +140,7 @@ def ensure_admin_user(username, password):
     cursor = conn.cursor(dictionary=True)
     try:
         cursor.execute(
-            "SELECT id, role FROM users WHERE username = %s",
+            "SELECT id, role FROM users WHERE LOWER(username) = LOWER(%s)",
             (normalized_username,),
         )
         existing_account = cursor.fetchone()
@@ -174,7 +156,7 @@ def ensure_admin_user(username, password):
             """
             INSERT INTO users (username, password, role, plant_location)
             VALUES (%s, %s, 'Admin', NULL)
-            ON DUPLICATE KEY UPDATE username = username
+            ON CONFLICT DO NOTHING
             """,
             (normalized_username, generate_password_hash(password)),
         )
@@ -199,7 +181,7 @@ def reset_admin_password(username, password):
     cursor = conn.cursor(dictionary=True)
     try:
         cursor.execute(
-            "SELECT id, role FROM users WHERE username = %s",
+            "SELECT id, role FROM users WHERE LOWER(username) = LOWER(%s)",
             (normalized_username,),
         )
         account = cursor.fetchone()

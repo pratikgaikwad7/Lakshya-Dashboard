@@ -1,61 +1,26 @@
 import datetime
+import re
 
 def normalize_plant_location(loc):
-    """
-    Standardizes plant location strings to DB format: Title_Case_Suffix
-    Examples: 
-      'pune cv' -> 'Pune_CV'
-      'Pune CV' -> 'Pune_CV'
-      'Sanand PV 1' -> 'Sanand_PV1'
-    """
+    """Store plant type first: Pune CV / CV Pune / Pune_CV -> CV_Pune."""
     if not loc:
         return None
-    
-    loc = str(loc).strip()
-    
-    # If it already has underscores, assume it's close to correct format, just clean it
-    if '_' in loc:
-        parts = loc.split('_')
-        new_parts = []
-        for p in parts:
-            p = p.strip()
-            if p.upper() in ['CV', 'PV']:
-                new_parts.append(p.upper())
-            elif p.upper().startswith('PV') and len(p) > 2: # Handle PV1, PV2
-                 new_parts.append(p.upper())
-            else:
-                new_parts.append(p.capitalize())
-        return '_'.join(new_parts)
-
-    # Otherwise, handle space separation (e.g. "Pune CV", "Sanand PV 1")
-    parts = loc.split()
+    parts = str(loc).strip().replace('_', ' ').split()
     if not parts:
         return None
-    
-    new_parts = []
-    
-    # Simple state machine to handle City, Type, and Suffix Number
-    i = 0
-    while i < len(parts):
-        p = parts[i]
-        
-        # Handle Type (CV, PV)
-        if p.upper() in ['CV', 'PV']:
-            base = p.upper()
-            # Check if next part is a digit (e.g., "PV" "1")
-            if i + 1 < len(parts) and parts[i+1].isdigit():
-                base += parts[i+1]
-                i += 1 # Skip next part
-            new_parts.append(base)
-        # Handle combined Type+Digit (e.g., "PV1")
-        elif p.upper().startswith('PV') and len(p) > 2:
-             new_parts.append(p.upper())
-        # Handle City Names
+    locations, types = [], []
+    index = 0
+    while index < len(parts):
+        word = parts[index].upper()
+        if re.fullmatch(r'(CV|PV)\d*', word):
+            if word in ('CV', 'PV') and index + 1 < len(parts) and parts[index + 1].isdigit():
+                word += parts[index + 1]
+                index += 1
+            types.append(word)
         else:
-            new_parts.append(p.capitalize())
-        i += 1
-        
-    return '_'.join(new_parts)
+            locations.append(parts[index].capitalize())
+        index += 1
+    return '_'.join([*types, *locations])
 
 def calculate_end_date(doj_str):
     """Calculates end date as DOJ + 5 years."""
@@ -77,3 +42,13 @@ def calculate_end_date(doj_str):
     except ValueError:
         return None
 
+
+
+def registration_rotation(data):
+    """Snapshot registration placement without claiming Year 1 marks were saved."""
+    return {
+        **{field: data.get(field) or None for field in
+           ('department', 'function', 'reporting_manager', 'bc_no')},
+        'plant_location': normalize_plant_location(data.get('plant_location')),
+        'start_date': None, 'end_date': None, 'skills': [], 'achievements': [],
+    }

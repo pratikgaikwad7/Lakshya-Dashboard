@@ -2,15 +2,15 @@
 
 ## 1. System overview
 
-Lakshya Dashboard is a server-rendered Flask application backed by MySQL. Jinja templates provide the page structure, Tailwind CDN classes and page CSS provide styling, and browser JavaScript handles tables, filters, charts, modals, and Excel upload interactions.
+Lakshya Dashboard is a server-rendered Flask application backed by PostgreSQL. Jinja templates provide the page structure, Tailwind CDN classes and page CSS provide styling, and browser JavaScript handles tables, filters, charts, modals, and Excel upload interactions.
 
 ## 2. Runtime dependencies
 
 - Python 3.10 or newer
 - Flask and Werkzeug
 - Flask-WTF, Flask-Login, and Flask-Limiter
-- MySQL 8-compatible server
-- `mysql-connector-python`
+- PostgreSQL 16+ / Supabase
+- `psycopg[binary] 3`
 - pandas, openpyxl, and xlrd for workbook imports
 - Modern browser with JavaScript enabled
 - Network access to configured Tailwind, Font Awesome, Google Fonts, and Chart.js CDNs
@@ -20,10 +20,7 @@ Lakshya Dashboard is a server-rendered Flask application backed by MySQL. Jinja 
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `SECRET_KEY` | Yes | Signs Flask session cookies |
-| `DB_HOST` | Yes | MySQL host |
-| `DB_USER` | Yes | MySQL user |
-| `DB_PASSWORD` | Yes | MySQL password |
-| `DB_NAME` | Yes | Existing application database |
+| `DATABASE_URL` | Yes | Server-only PostgreSQL URI; Supabase session pooler with SSL |
 
 Configuration is loaded from the process environment and local `.env` file. `.env` must not be committed.
 
@@ -37,7 +34,7 @@ Browser
       -> Excel services (for workbook workflows)
       -> compatibility model APIs
           -> focused student/evaluation modules
-              -> MySQL connection factory
+              -> PostgreSQL connection factory
   <- Jinja templates + partials + static CSS/JavaScript
 ```
 
@@ -130,7 +127,7 @@ Weighted totals remain:
 - All Jinja templates and partials parse successfully.
 - All JavaScript assets pass `node --check` when Node.js is available.
 - Pure calculation, filtering, and normalization behavior is covered by local tests using Python's built-in `unittest` runner.
-- Route/security tests run without schema side effects; full persistence verification uses an isolated MySQL test database.
+- Route/security tests run without schema side effects; full persistence verification uses an isolated PostgreSQL test database.
 
 ## 10. Deployment constraints
 

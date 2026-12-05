@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Batches | LAKSHYA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/student-evaluation.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/student-batches.css') }}">
+</head>
+<body class="evaluation-list-page evaluation-batches-page student-batches-page">
+    <header class="evaluation-list-header">
+        <div class="evaluation-batches-nav">
+            <div><a class="evaluation-list-back" href="{{ url_for('admin.admin_dashboard') }}" aria-label="Back to dashboard"><i class="fas fa-arrow-left" aria-hidden="true"></i></a><h1>Student Registry</h1></div>
+            <div><a class="evaluation-batches-upload" href="{{ url_for('students.all_students') }}"><i class="fas fa-user-graduate" aria-hidden="true"></i> Manage all students</a><form method="POST" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="evaluation-list-logout" aria-label="Logout"><i class="fas fa-sign-out-alt" aria-hidden="true"></i></button></form></div>
+        </div>
+    </header>
+    <main class="evaluation-batches-main">
+        <nav class="evaluation-batch-tabs" aria-label="Batch status">
+            <a href="{{ url_for('students.index', tab='ongoing', **batch_tab_filters) }}" {% if active_tab == 'ongoing' %}aria-current="page"{% endif %}>Ongoing Batches <span>{{ ongoing_batches|length }}</span></a>
+            <a href="{{ url_for('students.index', tab='completed', **batch_tab_filters) }}" {% if active_tab == 'completed' %}aria-current="page"{% endif %}>Completed Batches <span>{{ completed_batches|length }}</span></a>
+        </nav>
+        {% set batches = completed_batches if active_tab == 'completed' else ongoing_batches %}
+        <section class="evaluation-batch-section" aria-label="{{ 'Completed Batches' if active_tab == 'completed' else 'Ongoing Batches' }}">
+            <div class="evaluation-batch-grid">
+                {% for batch in batches %}
+                <a class="evaluation-batch-card" href="{{ url_for('students.batch_students', batch_year=batch.year_key, batch_no=batch.batch_key, **batch_link_filters) }}">
+                    <div class="evaluation-batch-card__top"><h2>{{ batch.academic_year }}</h2><span class="evaluation-batch-card__status {% if batch.completed %}is-completed{% endif %}">{{ 'Completed' if batch.completed else 'Ongoing' }}</span></div>
+                    <p class="evaluation-batch-card__number">{{ batch.batch_label }}</p>
+                    <div class="evaluation-batch-card__footer"><span><strong>{{ batch.student_count }}</strong> {{ 'student' if batch.student_count == 1 else 'students' }}</span><span class="evaluation-batch-card__open">Manage students <i class="fas fa-arrow-right" aria-hidden="true"></i></span></div>
+                </a>
+                {% else %}<p class="evaluation-batches-empty">No {{ 'completed' if active_tab == 'completed' else 'ongoing' }} batches are available{% if current_user.role == 'SDC Coordinator' %} in your assigned plant{% endif %}.</p>{% endfor %}
+            </div>
+        </section>
+    </main>
+</body>
+</html>

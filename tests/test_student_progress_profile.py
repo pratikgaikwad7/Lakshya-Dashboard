@@ -29,7 +29,7 @@ class StudentProgressProfileTests(unittest.TestCase):
             "bc_no": "BC-7",
             "reporting_manager": "R. Manager",
             "function": "Production",
-            "plant_location": "Pune_CV",
+            "plant_location": "CV_Pune",
             "batch_year": 2025,
             "batch_no": 3,
             "status": "active",
@@ -62,7 +62,7 @@ class StudentProgressProfileTests(unittest.TestCase):
             "id": 2,
             "username": "viewer",
             "role": "HR Head",
-            "plant_location": "Pune_CV",
+            "plant_location": "CV_Pune",
         })
         history = [{
             "id": 11,
@@ -250,7 +250,7 @@ class StudentProgressProfileTests(unittest.TestCase):
             save.assert_not_called()
 
     def test_placement_post_requires_edit_role_and_plant_access(self):
-        for role, plant in [("HR Head", "Pune_CV"), ("SDC Coordinator", "Dharwad_CV")]:
+        for role, plant in [("HR Head", "CV_Pune"), ("SDC Coordinator", "CV_Dharwad")]:
             user = User({"id": 2, "username": "viewer", "role": role, "plant_location": plant})
             with self.subTest(role=role):
                 self.authenticated_get([], user)

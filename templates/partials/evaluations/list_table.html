@@ -17,10 +17,10 @@
                                     <th class="px-4 py-3 text-left text-[10px] font-bold text-slate-500 uppercase tracking-wider">Department</th>
                                     <th class="px-4 py-3 text-left text-[10px] font-bold text-slate-500 uppercase tracking-wider">BITS Stream</th>
                                     <th class="px-4 py-3 text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider">Status</th>
-                                    <th class="px-3 py-3 text-center text-[10px] font-bold text-amber-700 uppercase tracking-wider bg-amber-50">Annual Training ({{ 100 if selected_stage == 0 else 20 }})</th>
-                                    {% if selected_stage != 0 %}<th class="px-3 py-3 text-center text-[10px] font-bold text-purple-700 uppercase tracking-wider bg-purple-50">BITS CGPA (30)</th>{% endif %}
-                                    <th class="px-3 py-3 text-center text-[10px] font-bold text-sky-700 uppercase tracking-wider bg-blue-50">Annual OJT ({{ 90 if selected_stage == 0 else 50 }})</th>
-                                    {% if selected_stage != 0 %}<th class="px-3 py-3 text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider bg-slate-100">Total</th>{% endif %}
+                                    <th class="px-3 py-3 text-center text-[10px] font-bold text-amber-700 uppercase tracking-wider bg-amber-50">Annual Training (100)</th>
+                                    {% if selected_stage != 0 %}<th class="px-3 py-3 text-center text-[10px] font-bold text-purple-700 uppercase tracking-wider bg-purple-50">BITS CGPA (10)</th>{% endif %}
+                                    <th class="px-3 py-3 text-center text-[10px] font-bold text-sky-700 uppercase tracking-wider bg-blue-50">Annual OJT (100)</th>
+                                    {% if selected_stage != 0 %}<th class="px-3 py-3 text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider bg-slate-100">Weighted total (100)</th>{% endif %}
                                     <th class="px-4 py-3 text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider">Action</th>
                                 </tr>
                             </thead>
@@ -81,16 +81,16 @@
                                     </td>
 
                                     <td class="px-3 py-3 whitespace-nowrap text-center bg-amber-50/50 group-hover:bg-amber-50 transition-colors">
-                                        <span class="text-sm font-bold text-amber-700">{{ student.final_eval.training_total | round(1) if student.marks_saved_at or student.annual_marks_saved_at else '—' }}</span>
+                                        <span class="text-sm font-bold text-amber-700">{{ student.final_eval.training_marks | round(2) if (selected_stage == 0 and student.marks_saved_at and student.training_marks is not none) or student.annual_training_saved else '—' }}</span>
                                     </td>
                                     {% if selected_stage != 0 %}<td class="px-3 py-3 whitespace-nowrap text-center bg-purple-50/50 group-hover:bg-purple-50 transition-colors">
-                                        <span class="text-sm font-bold text-purple-700">{{ student.final_eval.bits_total | round(2) if student.marks_saved_at else '—' }}</span>
+                                        <span class="text-sm font-bold text-purple-700">{{ student.final_eval.bits_cgpa | round(2) if student.bits_saved_at or student.marks_saved_at else '—' }}</span>
                                     </td>
                                     {% endif %}<td class="px-3 py-3 whitespace-nowrap text-center bg-blue-50/50 group-hover:bg-blue-50 transition-colors">
-                                        <span class="text-sm font-bold text-blue-700">{{ student.final_eval.ojt_total | round(1) if student.marks_saved_at or student.annual_marks_saved_at else '—' }}</span>
+                                        <span class="text-sm font-bold text-blue-700">{{ student.final_eval.ojt_marks | round(2) if (selected_stage == 0 and student.marks_saved_at) or student.annual_marks_saved_at else '—' }}</span>
                                     </td>
                                     {% if selected_stage != 0 %}<td class="px-3 py-3 whitespace-nowrap text-center bg-slate-50 group-hover:bg-slate-100 transition-colors">
-                                        <span class="text-base font-extrabold text-slate-900">{{ student.final_eval.grand_total | round(1) if student.marks_saved_at else '—' }}</span>
+                                        <span class="text-base font-extrabold text-slate-900">{{ student.final_eval.grand_total | round(1) if student.marks_saved_at and student.annual_training_saved else '—' }}</span>
                                     </td>
 
                                     {% endif %}

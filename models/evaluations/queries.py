@@ -25,7 +25,7 @@ def get_filtered_students_for_eval(filters):
             s.department,
             s.bc_no,
             s.reporting_manager,
-            s.`function`,
+            s.function,
             s.date_of_joining,
             s.plant_location,
             s.batch_year,
@@ -37,8 +37,11 @@ def get_filtered_students_for_eval(filters):
             e.semester,
             e.semester_status,
             e.marks_saved_at,
+            e.bits_saved_at,
             (SELECT a.marks_saved_at FROM student_annual_training a
              WHERE a.student_id=s.id AND a.course_year=FLOOR((e.semester-1)/2)+2) AS annual_marks_saved_at,
+            (SELECT a.training_marks IS NOT NULL FROM student_annual_training a
+             WHERE a.student_id=s.id AND a.course_year=FLOOR((e.semester-1)/2)+2) AS annual_training_saved,
             e.score_attendance,
             e.score_suggestions,
             e.score_projects,

@@ -1,6 +1,6 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user
-from mysql.connector import IntegrityError
+from psycopg.errors import UniqueViolation
 
 from exceptions import ConflictError, ValidationError
 from models.user_model import add_user, delete_user, get_all_users, update_user_credentials
@@ -41,7 +41,7 @@ def users_add():
 
     try:
         add_user(username, password, role, plant_location)
-    except IntegrityError as error:
+    except UniqueViolation as error:
         raise ConflictError('That username already exists.') from error
 
     flash(f"User '{username}' was created successfully.", 'success')
@@ -66,7 +66,7 @@ def users_update(id):
 
     try:
         update_user_credentials(id, username, password or None)
-    except IntegrityError as error:
+    except UniqueViolation as error:
         raise ConflictError('That username already exists.') from error
 
     flash(f"User '{username}' was updated successfully.", 'success')

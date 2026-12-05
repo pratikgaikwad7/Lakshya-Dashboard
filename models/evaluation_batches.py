@@ -6,8 +6,8 @@ def get_evaluation_batches(plant=None):
     with get_db_connection() as conn, conn.cursor(dictionary=True) as cursor:
         query = '''
             SELECT s.batch_year, s.batch_no, COUNT(*) AS student_count,
-                   SUM(s.status = 'active') AS active_count,
-                   SUM(s.status = 'dropped') AS dropped_count,
+                   COUNT(*) FILTER (WHERE s.status = 'active') AS active_count,
+                   COUNT(*) FILTER (WHERE s.status = 'dropped') AS dropped_count,
                    SUM(CASE WHEN s.status <> 'dropped' THEN 1 ELSE 0 END) AS programme_students,
                    SUM(CASE WHEN s.status <> 'dropped' AND
                        (s.status = 'completed' OR final_record.student_id IS NOT NULL)
@@ -44,14 +44,14 @@ def get_batch_stages(batch_year, batch_no, plant=None):
     with get_db_connection() as conn, conn.cursor(dictionary=True) as cursor:
         cursor.execute(f'''
             SELECT e.semester AS stage, COUNT(*) AS recorded,
-                   SUM(e.semester_status = 'completed') AS completed,
-                   SUM(e.semester_status = 'ongoing') AS ongoing
+                   COUNT(*) FILTER (WHERE e.semester_status = 'completed') AS completed,
+                   COUNT(*) FILTER (WHERE e.semester_status = 'ongoing') AS ongoing
             FROM student_evaluations e JOIN students s ON s.id = e.student_id
             WHERE {where} GROUP BY e.semester
             UNION ALL
             SELECT 0 AS stage, COUNT(*) AS recorded,
-                   COALESCE(SUM(y.status = 'completed'), 0) AS completed,
-                   COALESCE(SUM(y.status = 'ongoing'), 0) AS ongoing
+                   COALESCE(COUNT(*) FILTER (WHERE y.status = 'completed'), 0) AS completed,
+                   COALESCE(COUNT(*) FILTER (WHERE y.status = 'ongoing'), 0) AS ongoing
             FROM student_year_one_training y JOIN students s ON s.id = y.student_id
             WHERE {where}
         ''', tuple(params + params))

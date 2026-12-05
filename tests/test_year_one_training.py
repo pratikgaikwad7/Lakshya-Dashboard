@@ -42,7 +42,7 @@ class YearOneTrainingTests(TestCase):
         cursor.__enter__ = Mock(return_value=cursor)
         cursor.__exit__ = Mock(return_value=False)
         connection.cursor.return_value = cursor
-        cursor.fetchone.side_effect = [{'plant_location': 'Pune_PV', 'status': 'active'}, None]
+        cursor.fetchone.side_effect = [{'plant_location': 'PV_Pune', 'status': 'active'}, None]
         with app.test_request_context(), patch('models.year_one_training.get_db_connection', return_value=connection), patch('models.year_one_training.authorize_student_plant'):
             save_year_one_training(79, self.form())
         connection.commit.assert_called_once()
@@ -58,7 +58,7 @@ class YearOneTrainingTests(TestCase):
             session['_user_id'] = '1'
             session['_fresh'] = True
         admin = User({'id': 1, 'username': 'admin', 'role': 'Admin', 'plant_location': None})
-        student = {'id': 79, 'employee_name': 'Test Trainee', 'status': 'active', 'plant_location': 'Pune_PV'}
+        student = {'id': 79, 'employee_name': 'Test Trainee', 'status': 'active', 'plant_location': 'PV_Pune'}
         training, scores, rotation, status = validate_year_one_training(self.form())
         rotation['days'] = 92
         record = dict(training_marks=training, scores=scores, rotation=rotation, status=status,

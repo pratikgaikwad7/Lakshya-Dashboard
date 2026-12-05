@@ -80,7 +80,7 @@ class EvaluationLogicAuditTests(TestCase):
         with patch('models.evaluations.lifecycle.get_db_connection', return_value=conn):
             bulk_upsert_evaluations([dict(student_id=1, semester=2, semester_status='ongoing')])
         sql = cursor.executemany.call_args.args[0]
-        self.assertIn('semester_status = semester_status', sql)
+        self.assertNotIn('semester_status', sql.split('DO UPDATE SET')[1])
 
     def test_upload_never_creates_next_semester_even_with_legacy_completed_status(self):
         from models.evaluations.lifecycle import bulk_upsert_evaluations
@@ -101,8 +101,8 @@ class EvaluationLogicAuditTests(TestCase):
         with client.session_transaction() as session:
             session['_user_id'] = '1'
             session['_fresh'] = True
-        user = User(dict(id=1, username='test', role='Admin', plant_location='Pune_PV'))
-        student = dict(id=1, status='active', plant_location='Pune_PV')
+        user = User(dict(id=1, username='test', role='Admin', plant_location='PV_Pune'))
+        student = dict(id=1, status='active', plant_location='PV_Pune')
         with (patch('models.user_model.get_user_by_id', return_value=user),
               patch('routes.evaluations.get_student_by_id', return_value=student),
               patch('routes.evaluations.get_student_active_evaluation', return_value=None),

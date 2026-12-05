@@ -35,7 +35,7 @@ def get_distinct_branches():
 def get_distinct_functions():
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT DISTINCT `function` FROM students WHERE `function` IS NOT NULL ORDER BY `function` ASC")
+    cursor.execute("SELECT DISTINCT function FROM students WHERE function IS NOT NULL ORDER BY function ASC")
     results = [row[0] for row in cursor.fetchall()]
     conn.close()
     return results

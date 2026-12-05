@@ -3,8 +3,8 @@ function openModal() {
     document.getElementById('studentId').value = '';
     modalTitle.innerText = 'Add New Student';
     
-    document.getElementById('batch_year').value = '';
-    document.getElementById('batch_no').value = '';
+    document.getElementById('batch_year').value = document.body.dataset.cohortYear || '';
+    document.getElementById('batch_no').value = document.body.dataset.cohortBatch || '';
     document.getElementById('end_date_display').value = '';
     document.getElementById('status').value = 'active';
     

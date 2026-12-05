@@ -5,7 +5,7 @@ BITS CGPA and submission status remain independent for every semester.
 """
 import json
 from exceptions import ConflictError, ValidationError
-from models.db import get_db_connection
+from models.db import decode_json, get_db_connection
 from schemas.evaluations import OJT_FIELDS
 
 ANNUAL_FIELDS = ('training_marks', *OJT_FIELDS)
@@ -23,11 +23,11 @@ def get_annual_training(student_id, semester):
                        (student_id, course_year(semester)))
         row = cursor.fetchone()
     if row:
-        row['scores'] = json.loads(row['scores'])
+        row['scores'] = decode_json(row['scores'])
     return row
 
 
-def resolve_annual_marks(cursor, student_id, semester, data, submitted=True, allow_update=False, revision=None):
+def resolve_annual_marks(cursor, student_id, semester, data, submitted=True, allow_update=False, revision=None, allow_incomplete=False):
     """Called with the student row locked; never commits independently."""
     year = course_year(semester)
     cursor.execute('SELECT training_marks,scores,revision FROM student_annual_training WHERE student_id=%s AND course_year=%s FOR UPDATE',
@@ -37,20 +37,24 @@ def resolve_annual_marks(cursor, student_id, semester, data, submitted=True, all
     if row:
         training, stored, current_revision = ((row['training_marks'], row['scores'], row['revision'])
                                              if isinstance(row, dict) else row)
-        scores = json.loads(stored) if isinstance(stored, str) else stored
-        values = {'training_marks': float(training), **{field: float(scores.get(field) or 0) for field in OJT_FIELDS}}
+        scores = decode_json(stored)
+        values = {'training_marks': float(training or 0), **{field: float(scores.get(field) or 0) for field in OJT_FIELDS}}
         if not submitted:
-            return values
+            if training is None and not allow_incomplete:
+                raise ValidationError(f'Save Year {year} Training marks before completing semester BITS marks.')
+            return {**values, 'training_marks': None} if training is None else values
         requested = {field: float(data.get(field) or 0) for field in ANNUAL_FIELDS}
-        if requested == values:
+        if requested == values and training is not None:
             return values
         if not allow_update:
             raise ValidationError(f'Year {year} Training/OJT marks are already saved. Leave annual marks blank in Excel, or edit the annual record in the evaluation sheet.')
         if str(revision) != str(current_revision):
             raise ConflictError('Annual marks changed. Reload the evaluation sheet before saving.')
-        cursor.execute('UPDATE student_annual_training SET training_marks=%s,scores=%s,revision=revision+1 WHERE student_id=%s AND course_year=%s',
+        cursor.execute('UPDATE student_annual_training SET training_marks=%s,scores=%s,revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE student_id=%s AND course_year=%s',
                        (requested['training_marks'], json.dumps({field: requested[field] for field in OJT_FIELDS}), student_id, year))
         return requested
+    if not submitted and allow_incomplete:
+        return {field: None for field in ANNUAL_FIELDS}
     if not submitted:
         raise ValidationError(f'Save Year {year} Training/OJT marks once before saving semester BITS marks.')
     values = {field: float(data.get(field) or 0) for field in ANNUAL_FIELDS}
@@ -63,8 +67,9 @@ def sync_annual_marks(cursor, student_id, semester):
     """Refresh both semester projections without touching BITS or saved/status flags."""
     year = course_year(semester)
     first = (year - 2) * 2 + 1
-    assignments = ['e.training_marks=a.training_marks'] + [
-        f"e.{field}=CAST(JSON_UNQUOTE(JSON_EXTRACT(a.scores,'$.{field}')) AS DECIMAL(5,2))" for field in OJT_FIELDS]
-    cursor.execute('UPDATE student_evaluations e JOIN student_annual_training a ON a.student_id=e.student_id AND a.course_year=%s SET '
-                   + ','.join(assignments) + ',e.updated_at=e.updated_at WHERE e.student_id=%s AND e.semester BETWEEN %s AND %s',
+    assignments = ['training_marks=COALESCE(a.training_marks,e.training_marks)'] + [
+        f"{field}=CAST(a.scores->>'{field}' AS NUMERIC(5,2))" for field in OJT_FIELDS]
+    cursor.execute('UPDATE student_evaluations e SET ' + ','.join(assignments)
+                   + ' FROM student_annual_training a WHERE a.student_id=e.student_id AND a.course_year=%s'
+                   + ' AND e.student_id=%s AND e.semester BETWEEN %s AND %s',
                    (year, student_id, first, min(first + 1, 7)))

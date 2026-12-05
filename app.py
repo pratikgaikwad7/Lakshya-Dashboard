@@ -47,7 +47,7 @@ def _validate_configuration(app):
     if not app.config.get("SECRET_KEY"):
         raise RuntimeError("SECRET_KEY must be configured before the application can start.")
     if not app.config.get("TESTING"):
-        missing = [name for name in ("DB_HOST", "DB_USER", "DB_NAME") if not app.config.get(name)]
+        missing = [name for name in ("DATABASE_URL",) if not app.config.get(name)]
         if missing:
             raise RuntimeError(f"Missing required database configuration: {', '.join(missing)}")
     if app.config.get("AUTO_CREATE_ADMIN"):

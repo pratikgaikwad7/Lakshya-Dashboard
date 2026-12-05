@@ -1,6 +1,6 @@
 # Lakshya Dashboard
 
-Lakshya Dashboard is a Flask and MySQL application for managing trainees, semester evaluations, Excel imports, user access, and aggregate performance reporting across plant locations.
+Lakshya Dashboard is a Flask and PostgreSQL (Supabase) application for managing trainees, semester evaluations, Excel imports, user access, and aggregate performance reporting across plant locations.
 
 ## Features
 
@@ -21,7 +21,7 @@ exceptions.py                  Stable application/domain errors
 security/                      Authentication, role, and plant-access policies
 schemas/                       Request normalization and validation
 models/
-  db.py                        MySQL connection factory
+  db.py                        PostgreSQL connection factory
   evaluation_model.py          Backward-compatible evaluation API
   evaluations/                 Evaluation schema, queries, lifecycle, and analytics
   student_model.py             Backward-compatible student API
@@ -61,11 +61,9 @@ The `models/evaluation_model.py` and `models/student_model.py` files intentional
    pip install -r requirements.txt
    ```
 
-3. Create a MySQL database and a user with permission to create and alter tables:
-
-   ```sql
-   CREATE DATABASE lakshya_dashboard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   ```
+3. Create a fresh Supabase project. In **Connect**, choose **Session pooler**
+   (port 5432) and copy its PostgreSQL URI. Use `sslmode=require`; URL-encode
+   special characters in the database password. See [Supabase setup](docs/SUPABASE-SETUP.md).
 
 4. Copy `.env.example` to `.env` and set the database credentials and a strong `SECRET_KEY`:
 
@@ -80,7 +78,8 @@ The `models/evaluation_model.py` and `models/student_model.py` files intentional
    python3 -m scripts.apply_migrations
    ```
 
-   Existing databases must not contain duplicate ticket numbers, invalid scores, or multiple ongoing semesters before migration `001_security_integrity.py` is applied.
+   Both commands use the same transactional PostgreSQL migrations and are safe to repeat.
+   This is a fresh-database baseline; legacy MySQL data is not imported.
 
 6. Create the first database-backed administrator. For local development,
    setting `AUTO_CREATE_ADMIN=true` creates it automatically on the first
@@ -114,8 +113,8 @@ The `models/evaluation_model.py` and `models/student_model.py` files intentional
    flask --app app reset-admin-password
    ```
 
-   Restart the application after changing `.env`. Also verify that `DB_HOST`,
-   `DB_NAME`, and the database user point to the database whose `users` table
+   Restart the application after changing `.env`. Also verify that `DATABASE_URL`
+   points to the database whose private `lakshya.users` table
    contains the expected account.
 
 7. Run the application:
@@ -151,6 +150,21 @@ find static/js -name '*.js' -print0 | xargs -0 -n1 node --check
 ```
 
 ## Excel formats
+
+Plant locations use type-first names (`CV Pune`, `PV Pune`, `PV1 Sanand`), stored
+as `CV_Pune`, `PV_Pune`, `PV1_Sanand`. Uploads also accept the previous city-first
+names. Student records, assigned user scopes and rotation locations migrate
+together; locations without a CV/PV designation retain their existing names.
+
+Student record uploads also accept the legacy headers `Full Name of Student`,
+`P. NO`, `Mobile Number`, `Email ID`, `Current department`, `BC Number`,
+`Reporting Manager Name`, and `Batch Year2`; numbered form headers are accepted.
+`Department 1` and `Reporting Manager 1` map to the same profile fields.
+Two-digit batch years use the 2000s (`24` → `2024`); batch numbers follow
+`batch_year - 2024 + 1`. Workbook Batch No, Status, marks and all unselected
+columns are ignored. Dates accept DD/MM/YY, DD.MM.YYYY, native Excel dates or
+YYYY-MM-DD. Required Gender must be supplied; invalid dates and duplicate tickets
+are reported rather than silently changed. Multiple mobile numbers are retained.
 
 The sample student workbook is stored at `File format/Stdent records.xlsx`. Student imports require `Full Name`, `Ticket No`, and `Gender`. Evaluation imports require `Ticket No` and `Semester`; score columns are optional and default to zero. `.xlsx` uses `openpyxl`, while legacy `.xls` support uses `xlrd`.
 

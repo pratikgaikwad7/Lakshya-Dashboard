@@ -29,7 +29,7 @@
 
             <div class="annual-training-note" style="margin:16px 24px;padding:12px;background:#eef2ff;border-radius:8px;color:#3730a3;font-size:12px">
                 Training &amp; OJT belong to <strong>Year {{ annual_course_year }}</strong> and are shared across its semesters. BITS remains semester-wise.
-                {% if annual_training %}<label style="display:block;margin-top:8px"><input type="checkbox" name="annual_update" value="1" id="annualTrainingToggle" {% if student_status != 'active' or status != 'ongoing' %}disabled{% endif %}> Edit saved annual Training &amp; OJT marks</label>{% endif %}
+                <label style="display:block;margin-top:8px"><input type="checkbox" name="annual_update" value="1" id="annualTrainingToggle" {% if student_status != 'active' or status != 'ongoing' %}disabled{% endif %}> {{ 'Edit saved' if annual_training else 'Add year-end' }} annual Training &amp; OJT marks</label>
             </div>
             <input type="hidden" name="annual_revision" value="{{ annual_training.revision if annual_training else 0 }}">
             <div class="evaluation-edit-overview">
@@ -43,7 +43,7 @@
                             min="0"
                             max="100"
                             value="{{ student.training_marks or 0 }}"
-                            {% if student_status != 'active' or status != 'ongoing' or annual_training %}disabled{% endif %}
+                            disabled
                         >
                         <small>/100</small>
                     </span>
@@ -103,7 +103,7 @@
                             min="0"
                             max="10"
                             onchange="calculateTotal()"
-                            {% if student_status != 'active' or status != 'ongoing' or annual_training %}disabled{% endif %}
+                            disabled
                         >
                     </label>
                     {% endfor %}

@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "templates/students.html"
+        ],
+        "createdAt": "2026-12-05T08:02:16.472Z",
+        "reason": "Codex review: detector cannot resolve Jinja stylesheet URLs; existing CSS has 20–25px main heading versus 11–13px supporting text, confirmed in desktop and mobile previews."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "templates/student_batches.html"
+        ],
+        "createdAt": "2026-12-05T08:02:16.508Z",
+        "reason": "Codex review: detector cannot resolve Jinja stylesheet URLs; batch headings are 24px versus 12–14px body text, confirmed in desktop and mobile previews."
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "static/css/pages/students.css"
+        ],
+        "createdAt": "2026-12-05T08:02:16.541Z",
+        "reason": "Codex decision: preserve the incumbent Inter font to follow the user request to match the existing Evaluations interface."
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 from flask_login import current_user
-from mysql.connector import IntegrityError
+from psycopg.errors import UniqueViolation
 
 from exceptions import ConflictError, NotFoundError
 from models.student_model import (
@@ -35,7 +35,7 @@ def create_student(payload, user=None):
         data["plant_location"] = assigned_plant_required(user)
     try:
         return add_student(data)
-    except IntegrityError as error:
+    except UniqueViolation as error:
         raise ConflictError("A student with that ticket number already exists.") from error
 
 
@@ -48,7 +48,7 @@ def update_existing_student(student_id, payload, user=None):
         data["plant_location"] = assigned_plant_required(user)
     try:
         update_student(student_id, data)
-    except IntegrityError as error:
+    except UniqueViolation as error:
         raise ConflictError("A student with that ticket number already exists.") from error
 
 

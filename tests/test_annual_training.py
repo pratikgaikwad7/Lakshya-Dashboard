@@ -74,3 +74,24 @@ class AnnualTrainingTests(TestCase):
         row=save.call_args.args[0][0]
         self.assertFalse(row['annual_submitted'])
         self.assertTrue(row['bits_submitted'])
+
+
+    def test_ojt_only_annual_record_does_not_complete_semester(self):
+        cursor=MagicMock()
+        cursor.fetchone.return_value=(None,json.dumps({field:8 for field in OJT_FIELDS}),2)
+        with self.assertRaises(ValidationError):
+            resolve_annual_marks(cursor,1,1,{'bits_cgpa':7},submitted=False)
+        self.assertEqual(cursor.execute.call_count,1)
+
+    def test_missing_training_can_be_explicitly_completed_with_zero(self):
+        cursor=MagicMock()
+        cursor.fetchone.return_value=(None,json.dumps({field:8 for field in OJT_FIELDS}),2)
+        result=resolve_annual_marks(cursor,1,1,self.marks(0),allow_update=True,revision=2)
+        self.assertEqual(result['training_marks'],0)
+        self.assertIn('UPDATE student_annual_training',cursor.execute.call_args.args[0])
+
+    def test_bits_only_import_can_defer_annual_marks_without_creating_them(self):
+        cursor=MagicMock();cursor.fetchone.return_value=None
+        result=resolve_annual_marks(cursor,1,1,{},submitted=False,allow_incomplete=True)
+        self.assertTrue(all(value is None for value in result.values()))
+        self.assertEqual(cursor.execute.call_count,1)

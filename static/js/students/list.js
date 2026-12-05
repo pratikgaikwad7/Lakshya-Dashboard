@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initStudentsMotion();
     populateBatchDropdowns(); 
     await loadFilterOptions(); 
-    setCurrentYearFilter();   
+    restoreStudentFilters();
     initAutomaticFilters();
     loadStudents();            
 });
@@ -60,11 +60,16 @@ function populateSelectWithFormatter(id, options, formatter) {
     });
 }
 
-function setCurrentYearFilter() {
-    const currentYear = new Date().getFullYear();
-    const yearSelect = document.getElementById('filter_year');
-    const yearExists = Array.from(yearSelect.options).some(opt => opt.value == currentYear);
-    if (yearExists) yearSelect.value = currentYear;
+function restoreStudentFilters() {
+    const params = new URLSearchParams(window.location.search);
+    document.querySelectorAll('#studentFilterSidebar input, #studentFilterSidebar select').forEach(control => {
+        const key = control.id === 'filter_status' ? 'student_status' : control.id.replace('filter_', '');
+        if (params.has(key)) control.value = params.get(key);
+    });
+    if (document.body.hasAttribute('data-cohort-year')) {
+        document.getElementById('filter_year').value = '';
+        document.getElementById('filter_batch_no').value = '';
+    }
 }
 
 function getFilterParams() {
@@ -76,6 +81,12 @@ function getFilterParams() {
     });
     const status = document.getElementById('filter_status').value;
     if (status) params.append('student_status', status);
+    if (document.body.hasAttribute('data-cohort-year')) {
+        params.delete('year');
+        params.delete('batch_no');
+        params.set('cohort_year', document.body.dataset.cohortYear);
+        params.set('cohort_batch', document.body.dataset.cohortBatch);
+    }
     return params.toString();
 }
 
@@ -87,6 +98,8 @@ async function loadStudents() {
     const table = document.querySelector('.students-data-card');
     window.LakshyaLiveFilters.setBusy(sidebar, true);
     if (table) table.setAttribute('aria-busy', 'true');
+    document.getElementById('studentLoadError').hidden = true;
+    document.getElementById('studentResultCount').textContent = 'Loading students…';
     try {
         const queryString = getFilterParams();
         const response = await fetch(`${API_URL}?${queryString}`, { signal: requestController.signal });
@@ -94,8 +107,16 @@ async function loadStudents() {
         const data = await response.json();
         studentsCache = data;
         renderTable(data);
+        document.getElementById('studentResultCount').textContent = `${data.length} ${data.length === 1 ? 'student' : 'students'} found`;
     } catch (err) {
-        if (err.name !== 'AbortError') console.error('Failed to load students', err);
+        if (err.name !== 'AbortError') {
+            console.error('Failed to load students', err);
+            document.getElementById('studentLoadError').hidden = false;
+            document.getElementById('studentResultCount').textContent = 'Students unavailable';
+            studentsCache = [];
+            tableBody.replaceChildren();
+            emptyState.classList.add('hidden');
+        }
     } finally {
         if (studentsRequestController === requestController) {
             window.LakshyaLiveFilters.setBusy(sidebar, false);

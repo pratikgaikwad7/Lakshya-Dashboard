@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from exceptions import NotFoundError, ValidationError
 from models.db import get_db_connection
 from models.annual_training import sync_annual_marks
+from models.evaluations.progression import ANNUAL_COMPLETE_SQL, missing_requirement, requirement_label, year_one_complete
 
 
 def stage_info(stage):
@@ -30,11 +31,11 @@ def _load_records(cursor, plant=None, batch=None, lock=False):
         return [], {}, {}
     ids = tuple(student['id'] for student in students)
     placeholders = ','.join(['%s'] * len(ids))
-    cursor.execute(f'SELECT student_id, semester, semester_status, marks_saved_at FROM student_evaluations WHERE student_id IN ({placeholders}) ORDER BY student_id, semester' + (' FOR UPDATE' if lock else ''), ids)
+    cursor.execute(f'SELECT student_id, semester, semester_status, marks_saved_at, bits_saved_at, {ANNUAL_COMPLETE_SQL} AS annual_complete FROM student_evaluations WHERE student_id IN ({placeholders}) ORDER BY student_id, semester' + (' FOR UPDATE' if lock else ''), ids)
     semesters = defaultdict(dict)
     for row in cursor.fetchall():
         semesters[row['student_id']][row['semester']] = row
-    cursor.execute(f'SELECT student_id, status, updated_at FROM student_year_one_training WHERE student_id IN ({placeholders}) ORDER BY student_id' + (' FOR UPDATE' if lock else ''), ids)
+    cursor.execute(f'SELECT student_id, status, updated_at, training_marks, scores FROM student_year_one_training WHERE student_id IN ({placeholders}) ORDER BY student_id' + (' FOR UPDATE' if lock else ''), ids)
     year_one = {row['student_id']: row for row in cursor.fetchall()}
     return students, semesters, year_one
 
@@ -47,10 +48,11 @@ def student_stage(semesters):
 def describe_student(student, stage, semesters, year_one):
     current = student_stage(semesters)
     record = year_one if stage == 0 else semesters.get(stage)
-    saved = bool(record) if stage == 0 else bool(record and record.get('marks_saved_at'))
+    requirement = None if stage == 0 or not record else missing_requirement(record, stage)
+    saved = year_one_complete(record) if stage == 0 else bool(record and requirement is None)
     status = record.get('status' if stage == 0 else 'semester_status') if record else 'not_started'
     if not saved:
-        reason = 'Marks not saved'
+        reason = requirement or 'Marks not saved'
     elif current > stage or any(number > stage for number in semesters):
         reason = 'Already in a later semester'
     elif current < stage:
@@ -61,7 +63,7 @@ def describe_student(student, stage, semesters, year_one):
         reason = None
     return {**student, 'current_stage': current, 'saved': saved, 'stage_status': status,
             'eligible': reason is None, 'reason': reason,
-            'saved_at': record.get('updated_at' if stage == 0 else 'marks_saved_at') if record else None}
+            'saved_at': (record.get('updated_at') if stage == 0 else (record.get('bits_saved_at') or record.get('marks_saved_at'))) if record else None}
 
 
 def build_workspace(students, semesters, year_one, batch=None, stage=None, show='pending', page=1, batch_no=None):
@@ -118,7 +120,7 @@ def build_workspace(students, semesters, year_one, batch=None, stage=None, show=
     page = min(max(1, page), pages)
     return {'overview': overview, 'cohorts': cohort_list, 'selected_batch_no': selected_no,
             'selected_batch_key': selected_key, 'selected_overview': selected_overview, 'batches': batches, 'selected_batch': batch, 'selected_stage': stage,
-            'stage': info, 'next_stage': stage_info(stage + 1) if stage < 7 else None,
+            'stage': info, 'required_marks': requirement_label(stage), 'next_stage': stage_info(stage + 1) if stage < 7 else None,
             'stages': [stage_info(number) for number in range(8)], 'counts': counts,
             'students': visible[(page - 1) * 50:page * 50], 'filtered_total': len(visible),
             'all_students': details, 'show': show, 'page': page, 'pages': pages}
@@ -149,7 +151,7 @@ def promote_batch_stage(batch, stage, plant=None, batch_no=None):
                        and not describe_student(student, stage, semesters.get(student['id'], {}),
                                                 year_one.get(student['id']))['saved']]
             if pending:
-                raise ValidationError(f'{len(pending)} students in this stage still have unsaved marks. Save all marks before promoting the batch.')
+                raise ValidationError(f'{len(pending)} students in this stage still have unsaved marks. Save the required marks before promoting the batch.')
             promoted = 0
             skipped = Counter()
             for student in students:
@@ -158,9 +160,9 @@ def promote_batch_stage(batch, stage, plant=None, batch_no=None):
                     skipped[detail['reason']] += 1
                     continue
                 if stage == 0:
-                    cursor.execute("UPDATE student_year_one_training SET status = 'completed', revision = revision + 1 WHERE student_id = %s", (student['id'],))
+                    cursor.execute("UPDATE student_year_one_training SET status = 'completed', revision = revision + 1, updated_at = CURRENT_TIMESTAMP WHERE student_id = %s", (student['id'],))
                 else:
-                    cursor.execute("UPDATE student_evaluations SET semester_status = 'completed' WHERE student_id = %s AND semester = %s", (student['id'], stage))
+                    cursor.execute("UPDATE student_evaluations SET semester_status = 'completed', updated_at = CURRENT_TIMESTAMP WHERE student_id = %s AND semester = %s", (student['id'], stage))
                 if stage < 7:
                     cursor.execute("INSERT INTO student_evaluations (student_id, semester, semester_status) VALUES (%s, %s, 'ongoing')", (student['id'], stage + 1))
                     sync_annual_marks(cursor,student['id'],stage+1)

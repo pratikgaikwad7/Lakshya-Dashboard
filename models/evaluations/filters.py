@@ -1,3 +1,5 @@
+from models.students.helpers import normalize_plant_location
+
 def _build_filter_conditions(filters, table_prefix_student='s', table_prefix_eval='e'):
     conditions = []
     params = []
@@ -13,7 +15,7 @@ def _build_filter_conditions(filters, table_prefix_student='s', table_prefix_eva
                 params.extend(value)
         else:
             if operator == 'LIKE':
-                conditions.append(f"{col_name} LIKE %s")
+                conditions.append(f"{col_name} ILIKE %s")
                 params.append(f"%{value}%")
             else:
                 conditions.append(f"{col_name} = %s")
@@ -52,7 +54,7 @@ def _build_filter_conditions(filters, table_prefix_student='s', table_prefix_eva
         _add_condition(f"{table_prefix_student}.gender", filters['gender'])
 
     if filters.get('function'):
-        _add_condition(f"{table_prefix_student}.`function`", filters['function'])
+        _add_condition(f"{table_prefix_student}.function", filters['function'])
 
     if filters.get('bits_stream'):
         _add_condition(f"{table_prefix_student}.bits_stream", filters['bits_stream'])
@@ -64,7 +66,9 @@ def _build_filter_conditions(filters, table_prefix_student='s', table_prefix_eva
         _add_condition(f"{table_prefix_student}.employee_name", filters['employee_name'], 'LIKE')
 
     if filters.get('plant_location'):
-        _add_condition(f"{table_prefix_student}.plant_location", filters['plant_location'])
+        location = filters['plant_location']
+        location = [normalize_plant_location(value) for value in location] if isinstance(location, list) else normalize_plant_location(location)
+        _add_condition(f"{table_prefix_student}.plant_location", location)
 
     if filters.get('reporting_manager'):
         _add_condition(f"{table_prefix_student}.reporting_manager", filters['reporting_manager'])

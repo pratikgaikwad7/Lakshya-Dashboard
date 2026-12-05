@@ -18,7 +18,7 @@
         <div class="semester-score-grid">
             <div class="semester-score semester-score--training">
                 <span><i class="fas fa-person-chalkboard" aria-hidden="true"></i> Training</span>
-                <strong>{{ year_one.training_marks|float|round(1) if year_one else '—' }}<small>/100</small></strong>
+                <strong>{{ year_one.training_marks|float|round(1) if year_one and year_one.training_marks is not none else '—' }}<small>/100</small></strong>
                 <p>Raw training marks</p>
             </div>
             <div class="semester-score semester-score--ojt">
@@ -29,7 +29,7 @@
         </div>
     </div>
     {% if not year_one %}<p class="year-one-empty profile-section-meta">No Year 1 marks have been recorded.</p>{% endif %}
-    {% with rotation_title='Year 1 Rotation Profile', rotation_record_key='year-one', year_one_rotation=can_manage_evaluations and student.status == 'active', evaluation={'semester': 1}, placements={1: year_one.rotation if year_one else dict(student, skills=[], achievements=[], start_date=none, end_date=none, days=none)}, can_manage_evaluations=false %}
+    {% with rotation_title='Year 1 Rotation Profile', rotation_record_key='year-one', year_one_rotation=can_manage_evaluations and student.status == 'active', evaluation={'semester': 1}, placements={1: year_one.rotation if year_one else student.year_one_rotation or dict(student, skills=[], achievements=[], start_date=none, end_date=none, days=none)}, can_manage_evaluations=false %}
         {% include 'partials/student_profile/placements.html' %}
     {% endwith %}
     <div class="ojt-breakdown">

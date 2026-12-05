@@ -3,7 +3,7 @@ from datetime import date
 from math import isfinite
 
 from exceptions import ConflictError, ValidationError
-from models.db import get_db_connection
+from models.db import decode_json, get_db_connection
 from schemas.evaluations import OJT_FIELDS
 from schemas.placements import validate_placement
 from security.access import authorize_student_plant
@@ -17,8 +17,8 @@ def get_year_one_training(student_id):
         row = cursor.fetchone()
     if not row:
         return None
-    row['scores'] = json.loads(row['scores'])
-    row['rotation'] = json.loads(row['rotation'])
+    row['scores'] = decode_json(row['scores'])
+    row['rotation'] = decode_json(row['rotation'])
     for field in ('start_date', 'end_date'):
         value = row['rotation'].get(field)
         row['rotation'][field] = date.fromisoformat(value) if value else None
@@ -64,8 +64,8 @@ def save_year_one_training(student_id, form):
             cursor.execute('''
                 INSERT INTO student_year_one_training (student_id, training_marks, scores, rotation, status)
                 VALUES (%s, %s, %s, %s, %s)
-                ON DUPLICATE KEY UPDATE training_marks = VALUES(training_marks), scores = VALUES(scores),
-                    rotation = VALUES(rotation), revision = revision + 1
+                ON CONFLICT (student_id) DO UPDATE SET training_marks = EXCLUDED.training_marks, scores = EXCLUDED.scores,
+                    rotation = EXCLUDED.rotation, revision = student_year_one_training.revision + 1, updated_at = CURRENT_TIMESTAMP
             ''', (student_id, training, json.dumps(scores), json.dumps(rotation), status))
             connection.commit()
         except Exception:

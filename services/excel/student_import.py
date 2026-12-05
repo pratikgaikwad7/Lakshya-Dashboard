@@ -1,4 +1,7 @@
 import logging
+from datetime import date, datetime
+from numbers import Integral, Real
+import re
 
 import pandas as pd
 
@@ -14,88 +17,26 @@ logger = logging.getLogger(__name__)
 def import_students(file, plant_location_restriction=None, enforce_plant_restriction=False):
     """Import a student workbook and return the existing API result payload."""
     dataframe = pd.read_excel(file)
-    dataframe.columns = dataframe.columns.str.strip()
-    column_map = {normalize_column_name(column): column for column in dataframe.columns}
+    return import_student_dataframe(dataframe, plant_location_restriction, enforce_plant_restriction)
 
-    missing_columns = [
-        column for column in REQUIRED_COLUMNS
-        if normalize_column_name(column) not in column_map
-    ]
-    if missing_columns:
-        raise WorkbookValidationError(f"Missing required columns: {', '.join(missing_columns)}")
 
-    def get_value(row, standard_name):
-        actual_name = column_map.get(normalize_column_name(standard_name))
-        return row.get(actual_name) if actual_name else None
+def import_student_dataframe(dataframe, plant_location_restriction=None, enforce_plant_restriction=False):
+    """Import mapped student rows; shared by uploads and approved source corrections."""
+    prepared, failed_rows, skipped_count = prepare_student_rows(dataframe)
 
     connection = get_db_connection()
     cursor = connection.cursor()
-    cursor.execute("SELECT id, ticket_no, plant_location FROM students")
+    cursor.execute("SELECT id, ticket_no, plant_location, status FROM students")
     existing_students = {
-        str(ticket_no).strip(): {"id": student_id, "plant_location": plant_location}
-        for student_id, ticket_no, plant_location in cursor.fetchall()
+        str(ticket_no).strip().casefold(): {"id": student_id, "plant_location": plant_location, "status": status}
+        for student_id, ticket_no, plant_location, status in cursor.fetchall()
     }
     connection.close()
 
     inserted_count = 0
     updated_count = 0
-    skipped_count = 0
-    failed_rows = []
-
-    for index, row in dataframe.iterrows():
-        row_number = index + 2
-        missing_fields = [
-            field for field in REQUIRED_COLUMNS
-            if pd.isna(get_value(row, field)) or str(get_value(row, field)).strip() == ""
-        ]
-        if missing_fields:
-            failed_rows.append(f"Row {row_number}: Missing fields - {', '.join(missing_fields)}")
-            continue
-
-        ticket_no = str(get_value(row, "Ticket No")).strip()
-        name_parts = str(get_value(row, "Full Name")).strip().split()
-        if not name_parts:
-            failed_rows.append(f"Row {row_number}: Full Name is empty.")
-            continue
-
-        first_name = name_parts[0]
-        surname = name_parts[-1] if len(name_parts) > 1 else ""
-        middle_name = " ".join(name_parts[1:-1]) if len(name_parts) > 2 else ""
-
-        joining_date = get_value(row, "Date of Joining")
-        formatted_joining_date = None
-        if pd.notna(joining_date):
-            try:
-                formatted_joining_date = pd.to_datetime(joining_date).strftime("%Y-%m-%d")
-            except Exception:
-                pass
-
-        raw_status = get_value(row, "Status")
-        status = str(raw_status).strip().lower() if pd.notna(raw_status) else "active"
-        raw_location = get_value(row, "Plant Location")
-        location = normalize_plant_location(raw_location)
-
-        payload = {
-            "first_name": first_name,
-            "middle_name": middle_name,
-            "surname": surname,
-            "ticket_no": ticket_no,
-            "gender": str(get_value(row, "Gender")).strip(),
-            "mobile_no": str(get_value(row, "Mobile No")).strip(),
-            "email": _optional_text(get_value(row, "Email")),
-            "diploma_branch": _optional_text(get_value(row, "Diploma Branch")),
-            "department": _optional_text(get_value(row, "Department")),
-            "bc_no": _optional_text(get_value(row, "BC No")),
-            "reporting_manager": _optional_text(get_value(row, "Reporting Manager")),
-            "function": _optional_text(get_value(row, "Function")),
-            "date_of_joining": formatted_joining_date,
-            "plant_location": location,
-            "batch_year": _optional_int(get_value(row, "Batch Year")),
-            "batch_no": _optional_int(get_value(row, "Batch No")),
-            "status": status,
-            "bits_stream": _optional_text(get_value(row, "Bits Stream")),
-        }
-
+    for row_number, payload in prepared:
+        ticket_no = payload['ticket_no'].casefold()
         if enforce_plant_restriction:
             if payload["plant_location"] and payload["plant_location"] != plant_location_restriction:
                 failed_rows.append(
@@ -118,6 +59,7 @@ def import_students(file, plant_location_restriction=None, enforce_plant_restric
 
         try:
             if existing_student:
+                payload["status"] = existing_student["status"]
                 update_student(existing_student["id"], payload)
                 updated_count += 1
             else:
@@ -126,6 +68,7 @@ def import_students(file, plant_location_restriction=None, enforce_plant_restric
                 existing_students[ticket_no] = {
                     "id": student_id,
                     "plant_location": payload["plant_location"],
+                    "status": payload["status"],
                 }
         except Exception as error:
             logger.exception("Student import failed at workbook row %s", row_number)
@@ -142,9 +85,127 @@ def import_students(file, plant_location_restriction=None, enforce_plant_restric
     }
 
 
+# Exact aliases for the supplied legacy records and the current upload template.
+# Columns outside this list, including Status, Batch No and marks, are ignored.
+COLUMN_ALIASES = {
+    'Full Name': ('Full Name', 'Full Name of Student'),
+    'Ticket No': ('Ticket No', 'P. NO'),
+    'Gender': ('Gender',),
+    'Mobile No': ('Mobile No', 'Mobile Number'),
+    'Email': ('Email', 'Email ID'),
+    'Diploma Branch': ('Diploma Branch',),
+    'Department': ('Department', 'Current department', 'Department 1'),
+    'BC No': ('BC No', 'BC Number'),
+    'Reporting Manager': ('Reporting Manager', 'Reporting Manager Name', 'Reporting Manager 1'),
+    'Function': ('Function',),
+    'Date of Joining': ('Date of Joining',),
+    'Plant Location': ('Plant Location',),
+    'Batch Year': ('Batch Year', 'Batch Year2'),
+    'Bits Stream': ('Bits Stream',),
+}
+BASE_BATCH_YEAR = 2024  # Matches static/js/students/state.js.
+
+
+def _column_key(value):
+    # Some exported forms prefix headers with their question number.
+    return normalize_column_name(re.sub(r'^\s*\d+\.\s*', '', str(value)))
+
+
 def _optional_text(value):
-    return str(value).strip() if pd.notna(value) else None
+    if value is None or pd.isna(value):
+        return None
+    if isinstance(value, Integral):
+        return str(int(value))
+    if isinstance(value, Real) and float(value).is_integer():
+        return str(int(value))
+    return str(value).strip() or None
 
 
-def _optional_int(value):
-    return int(value) if pd.notna(value) else None
+def _batch_year(value):
+    text = _optional_text(value)
+    if text is None:
+        return None
+    try:
+        year = int(text)
+    except ValueError as error:
+        raise ValueError('Batch Year must be YY or YYYY.') from error
+    if 0 <= year <= 99:
+        year += 2000
+    if not BASE_BATCH_YEAR <= year <= 2099:
+        raise ValueError('Batch Year must be from 2024 to 2099.')
+    return year
+
+
+def _joining_date(value):
+    if value is None or pd.isna(value) or not str(value).strip():
+        return None
+    if isinstance(value, (datetime, date)):
+        return value.strftime('%Y-%m-%d')
+    text = str(value).strip()
+    for pattern in ('%d/%m/%y', '%d/%m/%Y', '%d.%m.%Y', '%d.%m.%y',
+                    '%d-%m-%Y', '%Y-%m-%d', '%Y-%m-%d %H:%M:%S'):
+        try:
+            return datetime.strptime(text, pattern).strftime('%Y-%m-%d')
+        except ValueError:
+            pass
+    raise ValueError('Date of Joining must be a valid DD/MM/YY, DD.MM.YYYY or YYYY-MM-DD date.')
+
+
+def prepare_student_rows(dataframe):
+    """Validate/map source rows without accessing or changing the database."""
+    columns = {}
+    for column in dataframe.columns:
+        columns.setdefault(_column_key(column), []).append(column)
+    mapped = {}
+    for standard, aliases in COLUMN_ALIASES.items():
+        matches = list(dict.fromkeys(column for alias in aliases
+                                    for column in columns.get(_column_key(alias), [])))
+        if len(matches) > 1:
+            raise WorkbookValidationError(f'Ambiguous columns for {standard}. Keep one matching column.')
+        if matches:
+            mapped[standard] = matches[0]
+    missing = [field for field in REQUIRED_COLUMNS if field not in mapped]
+    if missing:
+        raise WorkbookValidationError(f"Missing required columns: {', '.join(missing)}")
+    prepared, errors, skipped, seen = [], [], 0, set()
+    for row_number, (_, row) in enumerate(dataframe.iterrows(), 2):
+        def value(field):
+            return row[mapped[field]] if field in mapped else None
+        # Ignore formatting, footers and notes outside the selected source fields.
+        if all(_optional_text(value(field)) is None for field in mapped):
+            skipped += 1
+            continue
+        missing = [field for field in REQUIRED_COLUMNS if not _optional_text(value(field))]
+        if missing:
+            errors.append(f"Row {row_number}: Missing fields - {', '.join(missing)}")
+            continue
+        ticket = _optional_text(value('Ticket No'))
+        if ticket.casefold() in seen:
+            errors.append(f'Row {row_number}: Duplicate Ticket No in workbook.')
+            continue
+        seen.add(ticket.casefold())
+        try:
+            year = _batch_year(value('Batch Year'))
+            joining = _joining_date(value('Date of Joining'))
+        except ValueError as error:
+            errors.append(f'Row {row_number}: {error}')
+            continue
+        name = _optional_text(value('Full Name')).split()
+        payload = {
+            'first_name': name[0], 'middle_name': ' '.join(name[1:-1]),
+            'surname': name[-1] if len(name) > 1 else '', 'ticket_no': ticket,
+            'gender': _optional_text(value('Gender')),
+            'mobile_no': _optional_text(value('Mobile No')) or '',
+            'email': _optional_text(value('Email')),
+            'diploma_branch': _optional_text(value('Diploma Branch')),
+            'department': _optional_text(value('Department')),
+            'bc_no': _optional_text(value('BC No')),
+            'reporting_manager': _optional_text(value('Reporting Manager')),
+            'function': _optional_text(value('Function')),
+            'date_of_joining': joining,
+            'plant_location': normalize_plant_location(_optional_text(value('Plant Location'))),
+            'batch_year': year, 'batch_no': year - BASE_BATCH_YEAR + 1 if year else None,
+            'status': 'active', 'bits_stream': _optional_text(value('Bits Stream')),
+        }
+        prepared.append((row_number, payload))
+    return prepared, errors, skipped

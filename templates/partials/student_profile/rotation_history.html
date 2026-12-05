@@ -28,7 +28,7 @@
                 {% for stage in stages %}
                     {% set records = evaluations|selectattr('semester', 'equalto', stage)|list %}
                     {% set exists = year_one if stage == 0 else records %}
-                    {% set rotation = year_one.rotation if stage == 0 and year_one else placements.get(stage, {}) if exists else {} %}
+                    {% set rotation = (year_one.rotation if year_one else student.year_one_rotation|default({})) if stage == 0 else placements.get(stage, {}) if exists else {} %}
                     {% if rotation.reporting_manager %}{% set annual.managers = annual.managers + [rotation.reporting_manager] %}{% endif %}
                     {% if rotation.department %}{% set annual.departments = annual.departments + [rotation.department] %}{% endif %}
                     {% if rotation.start_date %}{% set annual.starts = annual.starts + [rotation.start_date] %}{% endif %}

@@ -208,7 +208,6 @@ class FakeCursor:
         self.queries = []
         self.params = []
         self.rowcount = 0
-        self.lastrowid = 42
 
     def execute(self, query, params=None):
         normalized = ' '.join(query.split())
@@ -304,7 +303,7 @@ class DataIntegrityTests(unittest.TestCase):
         self.assertEqual(connection.commits, 1)
 
     def test_new_student_starts_in_year_one_without_a_semester(self):
-        cursor = FakeCursor()
+        cursor = FakeCursor(fetch_results=[(42,)])
         connection = FakeConnection(cursor)
         payload = {'first_name': 'Trainee', 'middle_name': '', 'surname': '',
                    'ticket_no': 'T-1', 'gender': 'Male', 'mobile_no': '', 'status': 'active'}

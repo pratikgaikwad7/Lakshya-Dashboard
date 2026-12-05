@@ -74,10 +74,10 @@ class EvaluationReportImportTests(TestCase):
         with patch('models.evaluations.lifecycle.get_db_connection', return_value=connection):
             bulk_upsert_evaluations([{'student_id': 1, 'semester': 1, 'placement': {'department': 'Production'}}])
         sql, params = cursor.execute.call_args.args
-        update = sql.split('ON DUPLICATE KEY UPDATE')[1]
-        self.assertIn('`department` = VALUES(`department`)', update)
-        self.assertIn('revision = revision + 1', update)
-        self.assertNotIn('`skills`', update)
+        update = sql.split('DO UPDATE SET')[1]
+        self.assertIn('"department" = EXCLUDED."department"', update)
+        self.assertIn('revision = student_placements.revision + 1', update)
+        self.assertNotIn('"skills"', update)
         self.assertEqual(params, (1, 1, 'Production', '[]', '[]'))
         connection.commit.assert_called_once()
 

@@ -1,0 +1,17 @@
+.student-batches-page .evaluation-batch-card h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -.025em;
+}
+
+@media (max-width: 650px) {
+    .student-batches-page .evaluation-batches-nav {
+        flex-wrap: wrap;
+        padding-block: 16px;
+    }
+    .student-batches-page .evaluation-batches-nav > div:last-child {
+        width: 100%;
+        justify-content: space-between;
+    }
+}

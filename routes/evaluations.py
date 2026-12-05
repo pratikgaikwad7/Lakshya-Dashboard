@@ -1,3 +1,4 @@
+from models.evaluations.progression import requirement_label
 from pathlib import Path
 
 from flask import Blueprint, flash, jsonify, render_template, request, redirect, send_file, url_for
@@ -5,6 +6,7 @@ from flask_login import current_user, login_required
 
 from exceptions import AppError, NotFoundError, ValidationError
 from extensions import limiter
+from models.db import decode_json
 from models.evaluation_model import (
     calculate_final_evaluation,
     create_initial_evaluation,
@@ -22,7 +24,7 @@ from models.evaluation_model import (
 )
 from models.student_placements import get_placement_options, get_placements, placement_profiles, save_placement
 from schemas.placements import PLACEMENT_FIELDS, validate_placement
-from models.year_one_training import get_year_one_training, save_year_one_training
+from models.year_one_training import YEAR_ONE_FIELDS, get_year_one_training, save_year_one_training
 from models.annual_training import get_annual_training, course_year
 from models.evaluation_workspace import get_workspace, promote_batch_stage, stage_info
 from models.evaluation_batches import get_evaluation_batches, get_batch_stages, get_year_one_students
@@ -129,12 +131,12 @@ def batch_evaluations(batch_year, batch_no):
     students = get_year_one_students(filters) if selected_stage == 0 else get_filtered_students_for_eval(filters)
     for student in students:
         if selected_stage == 0:
-            import json
-            from models.year_one_training import YEAR_ONE_FIELDS
-            scores = json.loads(student['year_one_scores']) if student.get('year_one_scores') else {}
+            scores = decode_json(student.get('year_one_scores'), {})
             student['final_eval'] = {
                 'training_total': float(student.get('training_marks') or 0),
                 'ojt_total': sum(float(scores.get(field, 0)) for field in YEAR_ONE_FIELDS),
+                'training_marks': float(student.get('training_marks') or 0),
+                'ojt_marks': sum(float(scores.get(field, 0)) for field in YEAR_ONE_FIELDS) * 100 / 90,
             }
         else:
             student['final_eval'] = calculate_final_evaluation(student)
@@ -147,6 +149,7 @@ def batch_evaluations(batch_year, batch_no):
         selected_stage=selected_stage,
         selected_course_year=selected_year,
         stage_details=stage_info(selected_stage),
+        stage_required_marks=requirement_label(selected_stage),
         stage_records=stages,
         stage_link_filters={key: value for key, value in request.args.items() if key not in ('stage', 'semester', 'course_year', 'year', 'batch_no', 'batch_year')},
         list_url=url_for('evaluations.batch_evaluations', batch_year=batch_year, batch_no=batch_no),

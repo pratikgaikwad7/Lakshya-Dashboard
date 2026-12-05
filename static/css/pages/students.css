@@ -667,5 +667,22 @@ select {
     text-decoration: none;
 }
 
+.students-results-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #475569;
+}
+.students-results-bar p { margin: 0; }
+.students-results-bar a,
+.students-load-error button { color: var(--students-blue); font-weight: 600; }
+.students-results-bar a:hover,
+.students-load-error button:hover { text-decoration: underline; }
+.students-results-bar a:focus-visible,
+.students-load-error button:focus-visible { outline: 2px solid var(--students-blue); outline-offset: 4px; }
+.students-load-error { margin-bottom: 12px; padding: 12px 16px; border: 1px solid #fecaca; border-radius: 8px; background: #fff1f2; color: #991b1b; font-size: 13px; }
 .students-back-link:hover { color: #fff; background: rgba(255, 255, 255, .12); }
 .students-back-link:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }

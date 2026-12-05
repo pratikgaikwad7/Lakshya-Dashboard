@@ -213,9 +213,9 @@ def get_performance_distribution(filters, score_type='all'):
     for label, low, high in buckets:
         op = "<" if high != buckets[-1][1] else "<="
         if low == 0:
-            part = f"SUM(CASE WHEN {target_col} >= {low} AND {target_col} {op} {high} THEN 1 ELSE 0 END) AS `bucket_{label}`"
+            part = f'SUM(CASE WHEN {target_col} >= {low} AND {target_col} {op} {high} THEN 1 ELSE 0 END) AS "bucket_{label}"'
         else:
-            part = f"SUM(CASE WHEN {target_col} >= {low} AND {target_col} {op} {high} THEN 1 ELSE 0 END) AS `bucket_{label}`"
+            part = f'SUM(CASE WHEN {target_col} >= {low} AND {target_col} {op} {high} THEN 1 ELSE 0 END) AS "bucket_{label}"'
         select_parts.append(part)
     
     query = f"""

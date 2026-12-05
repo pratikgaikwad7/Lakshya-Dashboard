@@ -9,14 +9,14 @@
             <div class="rotation-dialog__columns">
                 <section><h3>Training &amp; OJT marks</h3>
                     <div class="rotation-dialog__fields">
-                        <label>Training marks /100<input name="training_marks" type="number" min="0" max="100" step="0.01" required value="{{ year_one.training_marks if year_one else '' }}"></label>
+                        <label>Training marks /100<input name="training_marks" type="number" min="0" max="100" step="0.01" required value="{{ year_one.training_marks if year_one and year_one.training_marks is not none else '' }}"></label>
                         {% for field, label, icon in year_one_metrics %}
                         <label>{{ label }} /10<input name="{{ field }}" type="number" min="0" max="10" step="0.01" required value="{{ year_one.scores.get(field, 0) if year_one else '' }}"></label>
                         {% endfor %}
                     </div>
                 </section>
                 <section><h3>Rotation details</h3>
-                    {% set rotation = year_one.rotation if year_one else student %}
+                    {% set rotation = year_one.rotation if year_one else student.year_one_rotation or student %}
                     <div class="rotation-dialog__fields">
                         {% for field, label, limit in placement_fields %}
                         <label>{{ label }}<input name="{{ field }}" maxlength="{{ limit }}" value="{{ rotation.get(field) or '' }}"></label>

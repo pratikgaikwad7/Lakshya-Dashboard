@@ -18,7 +18,7 @@ NOW = datetime(2026, 11, 16)
 
 def trainee(number=1, batch=2025):
     return dict(id=number, ticket_no=f'T-{number}', employee_name=f'Student {number}',
-                batch_year=batch, batch_no=1, plant_location='Pune_PV')
+                batch_year=batch, batch_no=1, plant_location='PV_Pune')
 
 
 def semester(number, saved=True, status='ongoing'):
@@ -57,8 +57,8 @@ class EvaluationWorkspaceTests(TestCase):
         with patch('models.evaluation_workspace.get_db_connection', return_value=conn), patch('models.evaluation_workspace._load_records', return_value=snapshot) as load:
             from exceptions import ValidationError
             with self.assertRaises(ValidationError):
-                promote_batch_stage(2025, 0, 'Pune_PV')
-        load.assert_called_once_with(cursor, 'Pune_PV', 2025, lock=True)
+                promote_batch_stage(2025, 0, 'PV_Pune')
+        load.assert_called_once_with(cursor, 'PV_Pune', 2025, lock=True)
         cursor.execute.assert_not_called()
         conn.commit.assert_not_called()
         conn.rollback.assert_called_once()
@@ -101,13 +101,13 @@ class EvaluationWorkspaceTests(TestCase):
     def test_database_loading_applies_plant_and_batch_scope_before_loading_records(self):
         cursor = MagicMock()
         cursor.fetchall.return_value = []
-        _load_records(cursor, 'Pune_PV', 2025, lock=True)
+        _load_records(cursor, 'PV_Pune', 2025, lock=True)
         sql, params = cursor.execute.call_args.args
         self.assertIn("status = 'active'", sql)
         self.assertIn('plant_location = %s', sql)
         self.assertIn('batch_year = %s', sql)
         self.assertIn('FOR UPDATE', sql)
-        self.assertEqual(params, ('Pune_PV', 2025))
+        self.assertEqual(params, ('PV_Pune', 2025))
 
     def test_scoped_upload_rejects_other_batch_and_other_stage(self):
         frame = pd.DataFrame([{'Ticket No': 'T-1', 'Course Year': 1, 'Semester': None},
@@ -126,7 +126,7 @@ class EvaluationWorkspaceTests(TestCase):
         with client.session_transaction() as session:
             session['_user_id'] = '1'
             session['_fresh'] = True
-        user = User(dict(id=1, username='test', role=role, plant_location='Pune_PV'))
+        user = User(dict(id=1, username='test', role=role, plant_location='PV_Pune'))
         return client, user
 
     def test_roster_contains_only_pending_students_and_correct_stage(self):
@@ -135,7 +135,7 @@ class EvaluationWorkspaceTests(TestCase):
         with patch('models.user_model.get_user_by_id', return_value=user), patch('routes.evaluations.get_workspace', return_value=workspace) as get:
             response = client.get('/evaluations/upload-excel/roster?batch=2025&stage=1')
         self.assertEqual(response.status_code, 200)
-        get.assert_called_once_with('Pune_PV', 2025, 1, 'pending', 1)
+        get.assert_called_once_with('PV_Pune', 2025, 1, 'pending', 1)
         wb = load_workbook(BytesIO(response.data))
         data = list(wb['Evaluations'].values)
         self.assertEqual(len(data), 2)
@@ -147,7 +147,7 @@ class EvaluationWorkspaceTests(TestCase):
         with patch('models.user_model.get_user_by_id', return_value=user), patch('routes.evaluations.promote_batch_stage', return_value={'promoted': 1, 'skipped': {}}) as promote:
             response = client.post('/evaluations/upload-excel/promote', data={'batch': 2025, 'stage': 0})
         self.assertEqual(response.status_code, 303)
-        promote.assert_called_once_with(2025, 0, 'Pune_PV')
+        promote.assert_called_once_with(2025, 0, 'PV_Pune')
         self.assertIn('stage=1', response.location)
         client, user = self.client('HR Head')
         with patch('models.user_model.get_user_by_id', return_value=user), patch('routes.evaluations.promote_batch_stage') as promote:
@@ -273,3 +273,32 @@ class EvaluationWorkspaceTests(TestCase):
         self.assertIn('/evaluations/batches/2025/2?stage=3', response.location)
         with client.session_transaction() as session:
             self.assertIn(('error', 'Marks missing'), session['_flashes'])
+
+
+class AnnualProgressionRulesTests(TestCase):
+    def test_midyear_requires_only_bits_and_year_end_requires_annual(self):
+        from models.evaluations.progression import missing_requirement
+        bits_only={'bits_saved_at':NOW,'marks_saved_at':None,'annual_complete':False}
+        for stage in (1,3,5):
+            self.assertIsNone(missing_requirement(bits_only,stage))
+        for stage in (2,4,6,7):
+            self.assertIn('annual',missing_requirement(bits_only,stage))
+            self.assertIsNone(missing_requirement({**bits_only,'annual_complete':True},stage))
+        self.assertIn('BITS',missing_requirement({'annual_complete':True},1))
+
+    def test_midyear_workspace_marks_bits_only_student_ready(self):
+        record={'semester_status':'ongoing','bits_saved_at':NOW,'marks_saved_at':None,'annual_complete':False}
+        detail=describe_student(trainee(),1,{1:record},None)
+        self.assertTrue(detail['saved'])
+        self.assertTrue(detail['eligible'])
+        self.assertFalse(describe_student(trainee(),2,{2:record},None)['eligible'])
+
+
+    def test_year_one_ojt_only_is_not_ready_until_training_is_supplied(self):
+        from models.year_one_training import YEAR_ONE_FIELDS
+        from models.evaluations.progression import year_one_complete
+        record={'training_marks':None,'scores':{field:8 for field in YEAR_ONE_FIELDS}}
+        self.assertFalse(year_one_complete(record))
+        self.assertFalse(describe_student(trainee(),0,{},record)['eligible'])
+        self.assertTrue(year_one_complete({**record,'training_marks':0}))
+        self.assertFalse(year_one_complete({'training_marks':80,'scores':{}}))
