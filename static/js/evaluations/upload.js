@@ -1,4 +1,10 @@
 (function () {
+    document.querySelectorAll('[data-workspace-filter]').forEach(select => {
+        select.addEventListener('change', () => {
+            if (select.name === 'batch') select.form.querySelector('[name="stage"]').disabled = true;
+            select.form.requestSubmit();
+        });
+    });
     const form = document.getElementById('evaluationUploadForm');
     const input = document.getElementById('evaluationFile');
     const dropzone = document.getElementById('evaluationDropzone');

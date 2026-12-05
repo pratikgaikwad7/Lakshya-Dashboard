@@ -23,4 +23,3 @@ def calculate_final_evaluation(student):
 
         "grand_total": float(student.get("calc_grand_total") or 0)
     }
-

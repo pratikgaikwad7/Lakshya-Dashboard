@@ -1,0 +1,46 @@
+<dialog id="rotationDialog" class="enterprise-dialog-panel rotation-dialog" aria-labelledby="rotationDialogTitle">
+    <header class="enterprise-dialog-content">
+        <h2 id="rotationDialogTitle" class="enterprise-dialog-title" tabindex="-1">Edit Rotation</h2>
+    </header>
+    <form method="post" data-placement-form class="placement-editor">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="revision">
+        <div class="rotation-dialog__body">
+            <p class="rotation-dialog__error" role="alert" hidden></p>
+            <div class="rotation-dialog__columns">
+                <section aria-labelledby="rotationPlacementTitle">
+                    <h3 id="rotationPlacementTitle"><i class="fas fa-building" aria-hidden="true"></i> Placement Details</h3>
+                    <div class="rotation-dialog__fields">
+                        {% for field, label, limit in placement_fields %}
+                        <label>{{ label }}
+                            <input name="{{ field }}" maxlength="{{ limit }}"
+                                {% if field != 'bc_no' %}list="placement-options-{{ field }}"{% endif %}>
+                        </label>
+                        {% endfor %}
+                        <label>Rotation start date
+                            <input type="date" name="start_date" min="1000-01-01" max="9999-12-31">
+                        </label>
+                        <label>Rotation end date
+                            <input type="date" name="end_date" max="9999-12-31">
+                        </label>
+                        <div class="placement-period">Rotation period
+                            <output aria-live="polite">Select a start date</output>
+                        </div>
+                    </div>
+                </section>
+                <section aria-labelledby="rotationLearningTitle">
+                    <h3 id="rotationLearningTitle"><i class="fas fa-award" aria-hidden="true"></i> Skills &amp; Achievements</h3>
+                    {% for field, label in [('skills', 'Skill set'), ('achievements', 'Achievements')] %}
+                    <label>{{ label }} <small>(one per line)</small>
+                        <textarea name="{{ field }}" rows="4" maxlength="7679"></textarea>
+                    </label>
+                    {% endfor %}
+                </section>
+            </div>
+        </div>
+        <div class="enterprise-dialog-actions">
+            <button type="button" class="enterprise-dialog-button enterprise-dialog-button--secondary" data-rotation-cancel>Cancel</button>
+            <button type="submit" class="enterprise-dialog-button enterprise-dialog-button--primary">Save Rotation</button>
+        </div>
+    </form>
+</dialog>

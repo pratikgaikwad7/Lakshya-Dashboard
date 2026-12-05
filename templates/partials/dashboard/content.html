@@ -157,7 +157,10 @@
                                     <div id="dropdownEvalBatch" class="dropdown-menu hidden absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-30 p-3 max-h-60 overflow-y-auto">
                                         <div class="flex justify-between mb-2 border-b pb-2">
                                              <span class="text-[10px] font-bold text-slate-500 uppercase">Select Years</span>
-                                             <button type="button" onclick="clearCheckboxes('eval-batch')" class="text-[10px] text-red-500 font-bold hover:text-red-700">Clear</button>
+                                             <div class="flex items-center gap-2">
+                                                 <button type="button" onclick="clearCheckboxes('eval-batch')" class="text-[10px] text-red-500 font-bold hover:text-red-700">Clear</button>
+                                                 <button type="button" onclick="confirmFilterSelection('dropdownEvalBatch')" class="inline-flex h-5 w-5 items-center justify-center rounded text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 transition" aria-label="Done selecting batch years" title="Done"><i class="fas fa-check text-[9px]" aria-hidden="true"></i></button>
+                                             </div>
                                         </div>
                                         {% for y in filter_options.years %}
                                         <label class="flex items-center px-2 py-1.5 hover:bg-slate-50 rounded cursor-pointer text-xs">
@@ -176,7 +179,10 @@
                                     <div id="dropdownEvalPlant" class="dropdown-menu hidden absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-30 p-3 max-h-60 overflow-y-auto">
                                         <div class="flex justify-between mb-2 border-b pb-2">
                                              <span class="text-[10px] font-bold text-slate-500 uppercase">Select Plants</span>
-                                             <button type="button" onclick="clearCheckboxes('eval-plant')" class="text-[10px] text-red-500 font-bold hover:text-red-700">Clear</button>
+                                             <div class="flex items-center gap-2">
+                                                 <button type="button" onclick="clearCheckboxes('eval-plant')" class="text-[10px] text-red-500 font-bold hover:text-red-700">Clear</button>
+                                                 <button type="button" onclick="confirmFilterSelection('dropdownEvalPlant')" class="inline-flex h-5 w-5 items-center justify-center rounded text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 transition" aria-label="Done selecting plants" title="Done"><i class="fas fa-check text-[9px]" aria-hidden="true"></i></button>
+                                             </div>
                                         </div>
                                         {% for p in locations %}
                                         <label class="flex items-center px-2 py-1.5 hover:bg-slate-50 rounded cursor-pointer text-xs">
@@ -195,7 +201,10 @@
                                     <div id="dropdownEvalSem" class="dropdown-menu hidden absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-30 p-3 max-h-60 overflow-y-auto">
                                         <div class="flex justify-between mb-2 border-b pb-2">
                                              <span class="text-[10px] font-bold text-slate-500 uppercase">Select Semesters</span>
-                                             <button type="button" onclick="clearCheckboxes('eval-sem')" class="text-[10px] text-red-500 font-bold hover:text-red-700">Clear</button>
+                                             <div class="flex items-center gap-2">
+                                                 <button type="button" onclick="clearCheckboxes('eval-sem')" class="text-[10px] text-red-500 font-bold hover:text-red-700">Clear</button>
+                                                 <button type="button" onclick="confirmFilterSelection('dropdownEvalSem')" class="inline-flex h-5 w-5 items-center justify-center rounded text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 transition" aria-label="Done selecting semesters" title="Done"><i class="fas fa-check text-[9px]" aria-hidden="true"></i></button>
+                                             </div>
                                         </div>
                                         {% for s in sem_numbers %}
                                         <label class="flex items-center px-2 py-1.5 hover:bg-slate-50 rounded cursor-pointer text-xs">

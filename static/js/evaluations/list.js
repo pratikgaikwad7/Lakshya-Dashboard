@@ -68,6 +68,27 @@
                     const tableBody = document.querySelector('.evaluation-data-grid tbody');
                     const tableScroller = document.querySelector('.evaluation-data-scroll');
                     const params = new URLSearchParams(new FormData(filterForm));
+                    if (field?.name === 'stage') {
+                        window.location.assign(`${filterForm.action}?${params.toString()}`);
+                        return;
+                    }
+                    if (field && ['year', 'batch_no'].includes(field.name)) {
+                        const cohorts = JSON.parse(filterForm.dataset.cohortOptions || '[]');
+                        const year = params.get('year');
+                        const number = params.get('batch_no');
+                        if (!field.value) {
+                            window.location.assign(`/evaluations?${params.toString()}`);
+                            return;
+                        }
+                        const cohort = cohorts.find(item => item.year_key === year && item.batch_key === number)
+                            || cohorts.find(item => field.name === 'year' ? item.year_key === year : item.batch_key === number);
+                        if (cohort) {
+                            params.delete('year');
+                            params.delete('batch_no');
+                            window.location.assign(`/evaluations/batches/${encodeURIComponent(cohort.year_key)}/${encodeURIComponent(cohort.batch_key)}?${params.toString()}`);
+                        }
+                        return;
+                    }
                     const nextUrl = `${filterForm.action}?${params.toString()}`;
                     const horizontalScroll = tableScroller ? tableScroller.scrollLeft : 0;
 
@@ -85,6 +106,9 @@
                         if (!nextTableBody || !tableBody) throw new Error('Evaluation results were not found.');
 
                         tableBody.replaceChildren(...Array.from(nextTableBody.children));
+                        const caption = document.querySelector('.batch-stage-caption');
+                        const nextCaption = documentFragment.querySelector('.batch-stage-caption');
+                        if (caption && nextCaption) caption.replaceWith(nextCaption);
                         window.history.replaceState({}, '', nextUrl);
                         if (tableScroller) tableScroller.scrollLeft = horizontalScroll;
                         window.LakshyaLiveFilters.setBusy(sidebar, false);

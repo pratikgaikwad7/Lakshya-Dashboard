@@ -19,7 +19,15 @@ def _build_filter_conditions(filters, table_prefix_student='s', table_prefix_eva
                 conditions.append(f"{col_name} = %s")
                 params.append(value)
 
-    if filters.get('semester'):
+    # Route-owned cohort scope always applies, including unassigned values.
+    for key, column in (('cohort_year', 'batch_year'), ('cohort_batch', 'batch_no')):
+        if key in filters:
+            if filters[key] is None:
+                conditions.append(f"{table_prefix_student}.{column} IS NULL")
+            else:
+                _add_condition(f"{table_prefix_student}.{column}", filters[key])
+
+    if filters.get('semester') and filters.get('selected_stage') is None:
         _add_condition(f"{table_prefix_eval}.semester", filters['semester'])
 
     if filters.get('student_status'):

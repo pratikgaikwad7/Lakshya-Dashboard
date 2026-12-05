@@ -1,0 +1,52 @@
+{% macro date_cell(value) -%}
+{{ value.strftime('%d %b %Y') if value and value.strftime is defined else value or '—' }}
+{%- endmacro %}
+{% macro entry_list(values, label, icon) -%}
+    {% set entries = values|unique|list %}
+    {% if entries %}
+    <ul class="rotation-entry-list">{% for entry in entries[:2] %}<li><i class="fas {{ icon }}" aria-hidden="true"></i><span>{{ entry }}</span></li>{% endfor %}</ul>
+    {% if entries|length > 2 %}<details class="rotation-entry-more"><summary>Show {{ entries|length - 2 }} more {{ label }} <i class="fas fa-chevron-down" aria-hidden="true"></i></summary><ul class="rotation-entry-list">{% for entry in entries[2:] %}<li><i class="fas {{ icon }}" aria-hidden="true"></i><span>{{ entry }}</span></li>{% endfor %}</ul></details>{% endif %}
+    {% else %}<span class="rotation-history-muted">Not Recorded</span>{% endif %}
+{%- endmacro %}
+<section class="profile-panel rotation-history-panel" aria-labelledby="rotationHistoryTitle">
+    <div class="profile-section-heading"><div><span class="profile-section-kicker">Five-year report</span><h2 id="rotationHistoryTitle"><i class="fas fa-clipboard-list profile-heading-icon" aria-hidden="true"></i> Rotation, skills &amp; achievements</h2></div></div>
+    <div class="rotation-history-scroll" role="region" aria-label="Five-year rotation history" tabindex="0">
+        <table class="rotation-history-table">
+            <thead><tr>
+                <th scope="col" class="rotation-column-year"><i class="fas fa-graduation-cap" aria-hidden="true"></i> Year</th>
+                <th scope="col" class="rotation-column-manager"><i class="fas fa-user-tie" aria-hidden="true"></i> Reporting manager</th>
+                <th scope="col" class="rotation-column-department"><i class="fas fa-building" aria-hidden="true"></i> Department</th>
+                <th scope="col" class="rotation-column-start"><i class="fas fa-calendar-plus" aria-hidden="true"></i> Rotation start</th>
+                <th scope="col" class="rotation-column-end"><i class="fas fa-calendar-check" aria-hidden="true"></i> Rotation end</th>
+                <th scope="col" class="rotation-column-skills"><i class="fas fa-lightbulb" aria-hidden="true"></i> Skills</th>
+                <th scope="col" class="rotation-column-achievements"><i class="fas fa-trophy" aria-hidden="true"></i> Achievements</th>
+            </tr></thead>
+            <tbody>
+            {% for year in range(1, 6) %}
+                {% set stages = [0] if year == 1 else [7] if year == 5 else [(year - 2) * 2 + 1, (year - 2) * 2 + 2] %}
+                {% set annual = namespace(managers=[], departments=[], starts=[], ends=[], skills=[], achievements=[]) %}
+                {% for stage in stages %}
+                    {% set records = evaluations|selectattr('semester', 'equalto', stage)|list %}
+                    {% set exists = year_one if stage == 0 else records %}
+                    {% set rotation = year_one.rotation if stage == 0 and year_one else placements.get(stage, {}) if exists else {} %}
+                    {% if rotation.reporting_manager %}{% set annual.managers = annual.managers + [rotation.reporting_manager] %}{% endif %}
+                    {% if rotation.department %}{% set annual.departments = annual.departments + [rotation.department] %}{% endif %}
+                    {% if rotation.start_date %}{% set annual.starts = annual.starts + [rotation.start_date] %}{% endif %}
+                    {% if rotation.end_date %}{% set annual.ends = annual.ends + [rotation.end_date] %}{% endif %}
+                    {% set annual.skills = annual.skills + (rotation.skills or []) %}
+                    {% set annual.achievements = annual.achievements + (rotation.achievements or []) %}
+                {% endfor %}
+                    <tr>
+                        <th scope="row"><span class="rotation-year-label">Year {{ year }}</span></th>
+                        <td>{{ annual.managers|unique|join(', ') or '—' }}</td>
+                        <td>{{ annual.departments|unique|join(', ') or '—' }}</td>
+                        <td>{{ date_cell(annual.starts|sort|first) }}</td>
+                        <td>{{ date_cell(annual.ends|sort|last) }}</td>
+                        <td class="rotation-history-lists">{{ entry_list(annual.skills, 'skills', 'fa-check') }}</td>
+                        <td class="rotation-history-lists rotation-achievements">{{ entry_list(annual.achievements, 'achievements', 'fa-award') }}</td>
+                    </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>

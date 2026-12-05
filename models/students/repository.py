@@ -204,11 +204,8 @@ def add_student(data):
         ))
         student_id = cursor.lastrowid
 
-        if status_val == 'active':
-            cursor.execute("""
-                INSERT INTO student_evaluations (student_id, semester, semester_status)
-                VALUES (%s, 1, 'ongoing')
-            """, (student_id,))
+        # New trainees start in Year 1. Semester 1 is opened by promotion,
+        # rather than creating a BITS record during registration.
 
         conn.commit()
         return student_id

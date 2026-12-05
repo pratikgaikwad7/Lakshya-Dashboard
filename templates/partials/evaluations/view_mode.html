@@ -1,4 +1,4 @@
-        <article id="viewMode" class="semester-card evaluation-semester-card">
+        <article id="viewMode" data-semester-panel data-placement-panel-id="semester-{{ current_semester }}" class="semester-card evaluation-semester-card">
             <header class="semester-card__header">
                 <div class="semester-card__title">
                     <span class="semester-card__number">{{ "%02d"|format(current_semester) }}</span>
@@ -14,7 +14,8 @@
                 </div>
             </header>
 
-            <div class="semester-card__overview">
+            <p class="annual-training-note" style="padding:12px 24px;color:#475569;font-size:12px">Year {{ annual_course_year }} Training &amp; OJT are annual marks shared across this year. BITS CGPA belongs to Semester {{ current_semester }}.</p>
+<div class="semester-card__overview">
                 <div class="score-orbit" style="--score: {{ final_eval.grand_total }}%">
                     <div>
                         <strong>{{ final_eval.grand_total|round(1) }}</strong>
@@ -24,12 +25,12 @@
 
                 <div class="semester-score-grid">
                     <div class="semester-score semester-score--training">
-                        <span><i class="fas fa-person-chalkboard"></i> Training</span>
+                        <span><i class="fas fa-person-chalkboard"></i> Annual Training</span>
                         <strong>{{ final_eval.training_total|round(1) }}<small>/20</small></strong>
                         <p>Raw marks {{ final_eval.training_marks|round(1) }}/100</p>
                     </div>
                     <div class="semester-score semester-score--ojt">
-                        <span><i class="fas fa-industry"></i> OJT</span>
+                        <span><i class="fas fa-industry"></i> Annual OJT</span>
                         <strong>{{ final_eval.ojt_total|round(1) }}<small>/50</small></strong>
                         <p>Raw score {{ final_eval.ojt_marks|round(1) }}/100</p>
                     </div>
@@ -40,6 +41,9 @@
                     </div>
                 </div>
             </div>
+
+            {% set evaluation = {"semester": current_semester} %}
+            {% include 'partials/student_profile/placements.html' %}
 
             <div class="ojt-breakdown">
                 <div class="ojt-breakdown__heading">

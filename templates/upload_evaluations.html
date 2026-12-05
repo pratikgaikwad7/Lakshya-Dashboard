@@ -3,24 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Upload Evaluations | LAKSHYA</title>
+    <title>Batch Evaluations | LAKSHYA</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/enterprise-dialog.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/upload-evaluations.css') }}">
 </head>
 <body class="evaluation-upload-page">
     <header class="evaluation-upload-header">
         <div class="evaluation-upload-header__inner">
-            <a href="{{ url_for('evaluations.list_evaluations') }}" class="evaluation-upload-back"><i class="fas fa-arrow-left" aria-hidden="true"></i><span>Evaluations</span></a>
+            <a href="{{ url_for('evaluations.batch_evaluations', batch_year=workspace.selected_batch, batch_no=workspace.selected_batch_key, stage=workspace.selected_stage) if batch_scoped else url_for('evaluations.list_evaluations') }}" class="evaluation-upload-back"><i class="fas fa-arrow-left" aria-hidden="true"></i><span>Evaluations</span></a>
             <div class="evaluation-upload-title">
                 <span class="evaluation-upload-title__icon"><i class="fas fa-file-excel" aria-hidden="true"></i></span>
-                <div><h1>Upload evaluation records</h1><p>Import multiple trainee scores from one Excel workbook.</p></div>
+                <div><h1>{{ 'Upload evaluations' if batch_scoped else 'Batch evaluations' }}</h1><p>{% if batch_scoped %}{{ workspace.selected_batch }}–{{ ((workspace.selected_batch + 1)|string)[-2:] }} · Batch {{ workspace.selected_batch_no or 'Unassigned' }} · {{ workspace.stage.label }}{% else %}Track submissions, upload marks, and promote students through the five-year course.{% endif %}</p></div>
             </div>
         </div>
     </header>
 
     <main class="evaluation-upload-main">
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="evaluation-upload-alert evaluation-upload-alert--{{ "error" if category == "error" else "success" }}" role="status"><i class="fas fa-circle-info" aria-hidden="true"></i><p>{{ message }}</p></div>
+        {% endfor %}
+        {% if workspace is defined %}{% include 'partials/evaluations/upload_workspace.html' %}{% endif %}
         {% if error %}
         <div class="evaluation-upload-alert evaluation-upload-alert--error" role="alert">
             <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
@@ -29,10 +34,43 @@
         {% endif %}
 
         <div class="evaluation-upload-grid">
+        <section class="evaluation-upload-workspace" aria-labelledby="uploadFileTitle">
+            <div class="evaluation-upload-workspace__heading">
+                <div><h2 id="uploadFileTitle">{{ 2 if batch_scoped else 3 }}. Upload completed marks</h2><p>Download the roster above, fill the marks, then upload it here. Excel .xlsx or .xls, up to 10 MB.</p></div>
+                <span class="evaluation-upload-step" data-upload-state>Select a file</span>
+            </div>
+            {% if workspace.selected_batch is not none %}
+            <form id="evaluationUploadForm" action="{{ url_for('evaluations.upload_evaluations_excel') }}" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if workspace is defined and workspace.selected_batch is not none %}
+                <input type="hidden" name="batch" value="{{ workspace.selected_batch }}"><input type="hidden" name="batch_no" value="{{ workspace.selected_batch_key }}"><input type="hidden" name="stage" value="{{ workspace.selected_stage }}">
+                <p class="batch-upload-scope">Uploading to <strong>{{ workspace.selected_batch }}–{{ ((workspace.selected_batch + 1)|string)[-2:] }} · Batch {{ workspace.selected_batch_no or "Unassigned" }} · {{ workspace.stage.label }}</strong>. Rows from a different batch or stage will be skipped.</p>
+                {% endif %}
+                <label for="evaluationFile" id="evaluationDropzone" class="evaluation-dropzone">
+                    <span class="evaluation-dropzone__icon"><i class="fas fa-arrow-up-from-bracket" aria-hidden="true"></i></span>
+                    <span class="evaluation-dropzone__copy"><strong>Choose an Excel file</strong><small>or drag and drop it here</small></span>
+                    <span class="evaluation-dropzone__browse">Browse files</span>
+                    <input id="evaluationFile" name="excel_file" type="file" accept=".xlsx,.xls" required>
+                </label>
+                <div id="evaluationSelectedFile" class="evaluation-selected-file" hidden aria-live="polite">
+                    <span class="evaluation-selected-file__icon"><i class="fas fa-file-excel" aria-hidden="true"></i></span>
+                    <span class="evaluation-selected-file__copy"><strong data-file-name></strong><small data-file-size></small></span>
+                    <button type="button" data-remove-file aria-label="Remove selected file"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                </div>
+                <div class="evaluation-upload-form-actions">
+                    <p><i class="fas fa-shield-halved" aria-hidden="true"></i> Upload saves marks only. Use Promote to advance students.</p>
+                    <button id="evaluationUploadButton" type="submit" class="evaluation-upload-submit" disabled><i class="fas fa-upload" aria-hidden="true"></i><span>Upload evaluations</span></button>
+                </div>
+            </form>
+            {% else %}<p class="batch-upload-scope">Add active students to a batch before uploading evaluations.</p>{% endif %}
+        </section>
+        </div>
+        {% include 'partials/evaluations/upload_progression.html' %}
+        <details class="upload-help"><summary>Excel format &amp; upload instructions</summary>
         <section class="evaluation-upload-guide" aria-labelledby="workbookGuideTitle">
             <div class="evaluation-upload-guide__copy">
                 <h2 id="workbookGuideTitle">Prepare your workbook</h2>
-                <p>Use the template for the safest upload. Keep the header row unchanged and enter one trainee-semester record per row.</p>
+                <p>Use the template for the safest upload. Keep the header row unchanged and enter one trainee-year or trainee-semester record per row.</p>
             </div>
             <a href="{{ url_for('evaluations.download_evaluation_template') }}" class="evaluation-template-action">
                 <i class="fas fa-download" aria-hidden="true"></i>
@@ -46,16 +84,19 @@
                 </div>
                 <ul>
                     <li><strong>Active trainees only.</strong> Ticket numbers must belong to active trainees visible to your account.</li>
-                    <li><strong>Existing records are updated.</strong> A matching Ticket No and Semester replaces that semester’s saved scores.</li>
-                    <li><strong>Blank scores become zero.</strong> Complete and verify every optional score you intend to preserve.</li>
+                    <li><strong>Existing records are updated.</strong> Ticket No and Semester identify the BITS record. Training/OJT are stored once per course year and reused across that year. Course Year 1 updates the separate first-year record.</li>
+                    <li><strong>Annual Training &amp; OJT.</strong> Fill once per course year. For the next semester in the same year, leave annual marks blank and fill BITS CGPA only. Different annual marks are rejected; corrections are made in the evaluation sheet.</li>
+                    <li><strong>Blank report fields keep saved values.</strong> Nonblank rotation fields update that trainee’s semester report. Skills and achievements replace their respective saved lists.</li>
                 </ul>
             </div>
 
             <div class="evaluation-upload-requirements">
                 <div class="evaluation-requirement"><span class="evaluation-requirement__status evaluation-requirement__status--required">Required</span><div><strong>Ticket No</strong><small>Must match an active trainee in LAKSHYA.</small></div></div>
-                <div class="evaluation-requirement"><span class="evaluation-requirement__status evaluation-requirement__status--required">Required</span><div><strong>Semester</strong><small>Enter a whole number from 1 to 7.</small></div></div>
-                <div class="evaluation-requirement"><span class="evaluation-requirement__status">Optional</span><div><strong>Semester Status</strong><small>Use “ongoing” or “completed”. Blank defaults to ongoing.</small></div></div>
-                <div class="evaluation-requirement"><span class="evaluation-requirement__status">Optional</span><div><strong>Scores</strong><small>OJT fields and BITS CGPA: 0–10. Training Marks: 0–100.</small></div></div>
+                <div class="evaluation-requirement"><span class="evaluation-requirement__status evaluation-requirement__status--required">Required</span><div><strong>Semester</strong><small>Leave blank for Year 1. For Years 2–5, enter a whole number from 1 to 7.</small></div></div>
+                <div class="evaluation-requirement"><span class="evaluation-requirement__status">Year 1</span><div><strong>Course Year</strong><small>Enter 1 for first-year Training &amp; OJT. Leave Semester, BITS CGPA and Score BITS Attendance blank. For semester records: Year 2 → Sem 1–2; Year 3 → Sem 3–4; Year 4 → Sem 5–6; Year 5 → Sem 7. Older files without Course Year still work for semester records.</small></div></div>
+                <div class="evaluation-requirement"><span class="evaluation-requirement__status">Optional</span><div><strong>Scores</strong><small>Annual OJT fields and semester BITS CGPA: 0–10. Annual Training Marks: 0–100.</small></div></div>
+                <div class="evaluation-requirement"><span class="evaluation-requirement__status">Optional</span><div><strong>Rotation report</strong><small>Plant Location, Department, Function, Reporting Manager, BC Number, Rotation Start Date, Rotation End Date, Skills, Achievements.</small></div></div>
+                <div class="evaluation-requirement"><span class="evaluation-requirement__status">Format</span><div><strong>Dates and lists</strong><small>Use Excel dates or YYYY-MM-DD. Include a start date when supplying an end date. Separate skills and achievements with semicolons or line breaks, up to 30 entries of 255 characters per list. Rotation period is calculated automatically.</small></div></div>
             </div>
 
             <details class="evaluation-column-example">
@@ -63,40 +104,23 @@
                 <div class="evaluation-column-example__content">
                     <div class="evaluation-column-example__table-wrap">
                         <table>
-                            <thead><tr><th>Ticket No</th><th>Semester</th><th>Semester Status</th><th>Score Attendance</th><th>Training Marks</th><th>BITS CGPA</th></tr></thead>
-                            <tbody><tr><td>TML-00123</td><td>2</td><td>ongoing</td><td>8</td><td>82</td><td>8.4</td></tr></tbody>
+                            <thead><tr><th>Ticket No</th><th>Course Year</th><th>Semester</th><th>Score Attendance</th><th>Training Marks</th><th>BITS CGPA</th></tr></thead>
+                            <tbody><tr><td>TML-00123</td><td>2</td><td>2</td><td>8</td><td>82</td><td>8.4</td></tr><tr><td>TML-00123</td><td>1</td><td>Leave blank</td><td>8</td><td>68</td><td>Leave blank</td></tr></tbody>
                         </table>
                     </div>
-                    <p>Other accepted OJT columns: Suggestions, Projects, Recognitions, Safety, Discipline, BITS Attendance, Equipment, Shop Task, and Function Output. Missing optional scores are saved as 0.</p>
+                    <p>Other accepted OJT columns: Score Suggestions, Score Projects, Score Recognitions, Score Safety, Score Discipline, Score BITS Attendance, Score Equipment, Score Shop Task, and Score Function Output. Blank annual scores reuse the saved annual record. Blank BITS CGPA preserves existing semester marks.</p>
+                    <div class="evaluation-column-example__table-wrap">
+                        <table>
+                            <thead><tr><th>Plant Location</th><th>Department</th><th>Function</th><th>Reporting Manager</th><th>BC Number</th><th>Rotation Start Date</th><th>Rotation End Date</th><th>Skills</th><th>Achievements</th></tr></thead>
+                            <tbody><tr><td>Pune PV</td><td>Manufacturing</td><td>Production</td><td>Example Manager</td><td>BC-123</td><td>2026-07-01</td><td>2026-09-30</td><td>Equipment handling; Quality inspection</td><td>Completed safety training</td></tr></tbody>
+                        </table>
+                    </div>
+                    <p>Add these optional report columns to the same worksheet row as the ticket number and semester.</p>
                 </div>
             </details>
         </section>
 
-        <section class="evaluation-upload-workspace" aria-labelledby="uploadFileTitle">
-            <div class="evaluation-upload-workspace__heading">
-                <div><h2 id="uploadFileTitle">Select your completed file</h2><p>Excel `.xlsx` or `.xls`, up to 10 MB.</p></div>
-                <span class="evaluation-upload-step" data-upload-state>Select a file</span>
-            </div>
-            <form id="evaluationUploadForm" action="{{ url_for('evaluations.upload_evaluations_excel') }}" method="POST" enctype="multipart/form-data">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <label for="evaluationFile" id="evaluationDropzone" class="evaluation-dropzone">
-                    <span class="evaluation-dropzone__icon"><i class="fas fa-arrow-up-from-bracket" aria-hidden="true"></i></span>
-                    <span class="evaluation-dropzone__copy"><strong>Choose an Excel file</strong><small>or drag and drop it here</small></span>
-                    <span class="evaluation-dropzone__browse">Browse files</span>
-                    <input id="evaluationFile" name="excel_file" type="file" accept=".xlsx,.xls" required>
-                </label>
-                <div id="evaluationSelectedFile" class="evaluation-selected-file" hidden aria-live="polite">
-                    <span class="evaluation-selected-file__icon"><i class="fas fa-file-excel" aria-hidden="true"></i></span>
-                    <span class="evaluation-selected-file__copy"><strong data-file-name></strong><small data-file-size></small></span>
-                    <button type="button" data-remove-file aria-label="Remove selected file"><i class="fas fa-xmark" aria-hidden="true"></i></button>
-                </div>
-                <div class="evaluation-upload-form-actions">
-                    <p><i class="fas fa-shield-halved" aria-hidden="true"></i> Existing trainee-semester records are updated; new ones are added.</p>
-                    <button id="evaluationUploadButton" type="submit" class="evaluation-upload-submit" disabled><i class="fas fa-upload" aria-hidden="true"></i><span>Upload evaluations</span></button>
-                </div>
-            </form>
-        </section>
-        </div>
+        </details>
 
         {% if success_count is not none or error_rows %}
         <section class="evaluation-upload-results" aria-labelledby="uploadResultsTitle">
@@ -117,5 +141,6 @@
         {% endif %}
     </main>
     <script src="{{ url_for('static', filename='js/evaluations/upload.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/components/enterprise-dialog.js') }}"></script>
 </body>
 </html>

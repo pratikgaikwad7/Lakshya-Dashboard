@@ -1,0 +1,12 @@
+<div class="academic-years" role="group" aria-label="Select a course year">
+    {% for year in range(1, 6) %}
+    <button type="button" class="academic-years__button" data-course-year="{{ year }}" aria-pressed="false" aria-controls="yearSemesterTrack yearTrainingRecord yearRecordMessage">
+        <strong>Year {{ year }}</strong>
+        <span>{% if year == 1 %}Training &amp; OJT{% elif year == 5 %}Semester 7{% else %}Semesters {{ (year - 2) * 2 + 1 }} &amp; {{ (year - 2) * 2 + 2 }}{% endif %}</span>
+    </button>
+    {% endfor %}
+</div>
+<section id="yearTrainingRecord" class="academic-year-record" hidden aria-labelledby="yearTrainingTitle">
+    {% include 'partials/evaluations/year_one_record.html' %}
+</section>
+<p id="yearRecordMessage" class="academic-year-message profile-section-meta" hidden role="status"></p>

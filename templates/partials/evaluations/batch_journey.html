@@ -1,0 +1,39 @@
+<section class="batch-course-journey" aria-labelledby="batchCourseTitle">
+    <h2 id="batchCourseTitle" class="batch-course-journey__label">Academic journey</h2>
+    <nav class="batch-course-years" aria-label="Select a course year">
+        {% for year in range(1, 6) %}
+        {% set first = 0 if year == 1 else (year - 2) * 2 + 1 %}
+        {% set target = namespace(stage=first) %}
+        {% for number in range(first, 8 if first == 7 else first + 2) if year != 1 %}{% if stage_records.get(number, {}).get('ongoing') %}{% set target.stage = number %}{% endif %}{% endfor %}
+        <a href="{{ url_for('evaluations.batch_evaluations', batch_year=batch.year_key, batch_no=batch.batch_key, stage=target.stage, **stage_link_filters) }}" {% if selected_course_year == year %}aria-current="page"{% endif %}><strong>Year {{ year }}</strong><span>{% if year == 1 %}Training &amp; OJT{% elif year == 5 %}Semester 7{% else %}Semesters {{ first }} &amp; {{ first + 1 }}{% endif %}</span></a>
+        {% endfor %}
+    </nav>
+    <nav class="batch-course-semesters" aria-label="Select a semester record">
+        {% set first = 0 if selected_course_year == 1 else (selected_course_year - 2) * 2 + 1 %}
+        {% for number in range(first, first + 1 if selected_course_year in [1,5] else first + 2) %}
+        {% set record = stage_records.get(number, {}) %}
+        {% set complete = record.get('recorded', 0) == batch.student_count and record.get('completed', 0) == batch.student_count %}
+        <a class="{% if complete %}is-completed{% elif record.get('recorded') %}is-ongoing{% endif %}" href="{{ url_for('evaluations.batch_evaluations', batch_year=batch.year_key, batch_no=batch.batch_key, stage=number, **stage_link_filters) }}" {% if selected_stage == number %}aria-current="page"{% endif %}>
+            <span class="batch-course-semesters__node">{% if complete %}<i class="fas fa-check" aria-hidden="true"></i>{% else %}{{ number if number else '1' }}{% endif %}</span>
+            <strong>{{ 'Training & OJT' if number == 0 else 'Sem ' ~ number }}</strong>
+            <small>{{ 'Completed' if complete else 'Ongoing' if record.get('recorded') else 'Not started' }}</small>
+        </a>
+        {% endfor %}
+    </nav>
+</section>
+<div class="batch-stage-caption"><h2>{{ stage_details.label }}</h2><div class="batch-stage-caption__actions"><span>{{ students|length }} {{ 'student' if students|length == 1 else 'students' }} shown</span>
+{% if batch.batch_year is not none %}
+<a class="batch-stage-upload" href="{{ url_for('evaluations.upload_evaluations_excel', batch=batch.batch_year, batch_no=batch.batch_key, stage=selected_stage, show='all') }}"><i class="fas fa-upload" aria-hidden="true"></i> Upload evaluations</a>
+<form method="post" action="{{ url_for('evaluations.promote_upload_batch') }}" data-enterprise-confirm
+      data-confirm-title="{{ 'Complete Semester 7?' if selected_stage == 7 else 'Promote to the next stage?' }}"
+      data-confirm-message="{{ batch.academic_year }} · {{ batch.batch_label }}: {{ stage_details.label }} → {{ 'Year 2 · Semester 1' if selected_stage == 0 else 'Course completed' if selected_stage == 7 else 'Year ' ~ ((selected_stage // 2) + 2) ~ ' · Semester ' ~ (selected_stage + 1) }}. All active students currently in this stage must have saved marks. If any marks are missing, nobody is promoted. Students already in another stage are unchanged."
+      data-confirm-label="{{ 'Complete course' if selected_stage == 7 else 'Promote batch' }}" data-confirm-icon="fa-arrow-right">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="batch" value="{{ batch.batch_year }}"><input type="hidden" name="batch_no" value="{{ batch.batch_key }}"><input type="hidden" name="stage" value="{{ selected_stage }}"><input type="hidden" name="return_to" value="batch">
+    <button type="submit" class="batch-stage-upload" {% if not stage_records.get(selected_stage, {}).get('recorded') %}disabled{% endif %}>{{ 'Complete course' if selected_stage == 7 else 'Promote to Year 2 · Sem 1' if selected_stage == 0 else 'Promote to Sem ' ~ (selected_stage + 1) }}</button>
+</form>
+{% endif %}
+</div></div>
+
+{% if selected_stage > 0 and not stage_records.get(selected_stage, {}).get('recorded') %}
+<p class="batch-stage-guidance">This semester has not started. <a href="{{ url_for('evaluations.upload_evaluations_excel', batch=batch.batch_year, batch_no=batch.batch_key, stage=selected_stage - 1) }}">Open batch progression</a> to review and complete the previous stage before entering marks here.</p>
+{% endif %}

@@ -5,7 +5,7 @@
             class="semester-card evaluation-edit-card hidden"
             data-enterprise-confirm
             data-confirm-title="Save evaluation changes?"
-            data-confirm-message="The updated Semester {{ current_semester }} marks will be saved to this trainee’s record."
+            data-confirm-message="BITS marks are saved for Semester {{ current_semester }}. If you edit annual Training/OJT, the change applies to both semesters in Year {{ annual_course_year }}."
             data-confirm-label="Save Changes"
             data-confirm-icon="fa-floppy-disk"
         >
@@ -27,18 +27,23 @@
                 </div>
             </header>
 
+            <div class="annual-training-note" style="margin:16px 24px;padding:12px;background:#eef2ff;border-radius:8px;color:#3730a3;font-size:12px">
+                Training &amp; OJT belong to <strong>Year {{ annual_course_year }}</strong> and are shared across its semesters. BITS remains semester-wise.
+                {% if annual_training %}<label style="display:block;margin-top:8px"><input type="checkbox" name="annual_update" value="1" id="annualTrainingToggle" {% if student_status != 'active' or status != 'ongoing' %}disabled{% endif %}> Edit saved annual Training &amp; OJT marks</label>{% endif %}
+            </div>
+            <input type="hidden" name="annual_revision" value="{{ annual_training.revision if annual_training else 0 }}">
             <div class="evaluation-edit-overview">
                 <label class="evaluation-academic-input evaluation-academic-input--training">
-                    <span><i class="fas fa-person-chalkboard"></i> Training Marks</span>
+                    <span><i class="fas fa-person-chalkboard"></i> Year {{ annual_course_year }} Training Marks</span>
                     <span class="evaluation-input-wrap">
                         <input
                             type="number"
-                            name="training_marks"
+                            name="training_marks" data-annual-score
                             step="0.01"
                             min="0"
                             max="100"
                             value="{{ student.training_marks or 0 }}"
-                            {% if student_status != 'active' or status != 'ongoing' %}disabled{% endif %}
+                            {% if student_status != 'active' or status != 'ongoing' or annual_training %}disabled{% endif %}
                         >
                         <small>/100</small>
                     </span>
@@ -70,7 +75,7 @@
                 <div class="ojt-breakdown__heading">
                     <div>
                         <span class="profile-section-kicker">On-the-job training</span>
-                        <h4>Performance Metrics</h4>
+                        <h4>Year {{ annual_course_year }} · Annual OJT metrics</h4>
                     </div>
                 </div>
 
@@ -93,12 +98,12 @@
                         <span class="evaluation-metric-input__label">{{ label }}</span>
                         <input
                             type="number"
-                            name="score_{{ key }}"
+                            name="score_{{ key }}" data-annual-score
                             value="{{ student['score_' + key] or 0 }}"
                             min="0"
                             max="10"
                             onchange="calculateTotal()"
-                            {% if student_status != 'active' or status != 'ongoing' %}disabled{% endif %}
+                            {% if student_status != 'active' or status != 'ongoing' or annual_training %}disabled{% endif %}
                         >
                     </label>
                     {% endfor %}

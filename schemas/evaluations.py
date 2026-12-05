@@ -1,3 +1,5 @@
+from math import isfinite
+
 from exceptions import ValidationError
 
 
@@ -32,6 +34,6 @@ def _number_in_range(value, minimum, maximum, field):
         number = float(value or 0)
     except (TypeError, ValueError) as error:
         raise ValidationError(f"{field} must be a number.") from error
-    if number < minimum or number > maximum:
+    if not isfinite(number) or number < minimum or number > maximum:
         raise ValidationError(f"{field} must be between {minimum} and {maximum}.")
     return number

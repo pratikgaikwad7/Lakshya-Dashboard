@@ -33,3 +33,9 @@ Thumbs.db
 *.log
 instance/
 uploads/
+
+# Local generated workbooks, student exports, and migration backups
+outputs/annual-training-migration/
+outputs/year-one-backfill-2023-batch-1/
+outputs/batch-2025-year-one-dummy/
+outputs/full-evaluation-upload/

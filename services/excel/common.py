@@ -1,3 +1,5 @@
+from math import isfinite
+
 import pandas as pd
 
 from exceptions import ValidationError
@@ -20,7 +22,10 @@ def safe_float(value, default=0.0):
 
 
 def validate_score(value, minimum, maximum, field_name):
-    score = safe_float(value, 0)
-    if score < minimum or score > maximum:
+    try:
+        score = 0.0 if value is None or pd.isna(value) or str(value).strip() == '' else float(value)
+    except (ValueError, TypeError, OverflowError):
+        return None, f"{field_name} must be a number"
+    if not isfinite(score) or score < minimum or score > maximum:
         return None, f"{field_name} must be {minimum}-{maximum}"
     return score, None

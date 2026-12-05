@@ -1,12 +1,12 @@
     <header class="profile-nav evaluation-nav">
         <div class="profile-shell profile-nav__inner">
-            <a href="{{ url_for('evaluations.list_evaluations') }}" class="profile-back-link">
+            <a href="{{ batch_evaluation_url|default(url_for('evaluations.list_evaluations')) }}" class="profile-back-link">
                 <span class="profile-back-link__icon"><i class="fas fa-arrow-left"></i></span>
-                <span>Evaluation workspace</span>
+                <span>Batch evaluations</span>
             </a>
 
             <div class="profile-nav__actions evaluation-nav__actions">
-                {% if student_status == 'active' and is_latest_semester and status == 'ongoing' %}
+                {% if current_semester and student_status == 'active' and is_latest_semester and status == 'ongoing' %}
                     {% if current_semester < 7 %}
                     <form
                         action="{{ url_for('evaluations.move_next_semester', student_id=student.id) }}"
@@ -43,7 +43,7 @@
                     {% endif %}
                 {% endif %}
 
-                {% if student_status == 'active' %}
+                {% if current_semester and student_status == 'active' %}
                 <button type="button" onclick="toggleEditMode()" class="profile-primary-action evaluation-edit-action">
                     <i class="fas fa-clipboard-check"></i>
                     <span>Evaluate</span>

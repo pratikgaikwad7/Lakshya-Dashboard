@@ -36,6 +36,9 @@ def get_filtered_students_for_eval(filters):
 
             e.semester,
             e.semester_status,
+            e.marks_saved_at,
+            (SELECT a.marks_saved_at FROM student_annual_training a
+             WHERE a.student_id=s.id AND a.course_year=FLOOR((e.semester-1)/2)+2) AS annual_marks_saved_at,
             e.score_attendance,
             e.score_suggestions,
             e.score_projects,
@@ -60,7 +63,16 @@ def get_filtered_students_for_eval(filters):
             ON s.id = e.student_id
     """
 
+    selected_stage = filters.get('selected_stage')
+    stage_params = []
+    if selected_stage is not None:
+        query += ' AND e.semester = %s'
+        stage_params.append(selected_stage)
     conditions, params = _build_filter_conditions(filters)
+    if selected_stage is not None:
+        # A future semester must stay empty until a record is created by progression.
+        conditions.append('e.student_id IS NOT NULL')
+    params = stage_params + params
 
     if conditions:
         query += " WHERE " + " AND ".join(conditions)
@@ -168,7 +180,8 @@ def get_student_evaluation_history(student_id):
                 calc_ojt_total,
                 calc_bits_total,
                 calc_grand_total,
-                updated_at
+                updated_at,
+                marks_saved_at
             FROM student_evaluations
             WHERE student_id = %s
             ORDER BY semester ASC

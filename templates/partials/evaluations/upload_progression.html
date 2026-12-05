@@ -1,0 +1,14 @@
+{% if workspace.selected_batch is not none %}
+<section class="batch-workspace batch-progression" aria-labelledby="progressionTitle">
+    <div><h2 id="progressionTitle">{{ 3 if batch_scoped else 4 }}. {{ 'Promote to the next stage' if workspace.next_stage else 'Complete the course' }}</h2><p>{{ workspace.counts.eligible }} students are ready. All students currently in this stage must have saved marks before they can {{ 'move to ' ~ workspace.next_stage.label if workspace.next_stage else 'complete Semester 7' }}. If any marks are missing, nobody is promoted.</p></div>
+        <form action="{{ url_for('evaluations.promote_upload_batch') }}" method="post" data-enterprise-confirm
+              data-confirm-title="{{ 'Promote' if workspace.next_stage else 'Complete' }} {{ workspace.counts.eligible }} students?"
+              data-confirm-message="Batch {{ workspace.selected_batch }}–{{ ((workspace.selected_batch + 1)|string)[-2:] }} / {{ workspace.selected_batch_no or "Unassigned" }}: finalize {{ workspace.stage.label }}{% if workspace.next_stage %} and open {{ workspace.next_stage.label }}{% endif %} for {{ workspace.counts.eligible }} students with saved marks. All active students currently in this stage must have saved marks. If any marks are missing, nobody is promoted. Students already in a later stage are unchanged."
+              data-confirm-label="{{ 'Promote students' if workspace.next_stage else 'Complete Semester 7' }}" data-confirm-icon="fa-arrow-right">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="batch" value="{{ workspace.selected_batch }}"><input type="hidden" name="batch_no" value="{{ workspace.selected_batch_key }}"><input type="hidden" name="stage" value="{{ workspace.selected_stage }}">
+            <button type="submit" class="batch-workspace__promote" {% if not workspace.counts.eligible %}disabled{% endif %}>
+                {% if workspace.next_stage %}Promote {{ workspace.counts.eligible }} to {{ workspace.next_stage.label }}{% else %}Complete Semester 7 · {{ workspace.counts.eligible }} students{% endif %}<i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </button>
+        </form>
+</section>
+{% endif %}

@@ -1,0 +1,50 @@
+<div class="profile-section-heading semester-records__heading">
+    <div><span class="profile-section-kicker">Selected year</span><h2>Complete performance record</h2></div>
+    <span class="profile-section-meta">Year 1</span>
+</div>
+<article class="semester-card year-one-card">
+    <header class="semester-card__header">
+        <div class="semester-card__title">
+            <span class="semester-card__number">01</span>
+            <div><span class="profile-section-kicker">Training record</span><h3 id="yearTrainingTitle">Year 1 · Training &amp; OJT</h3></div>
+        </div>
+        <div class="semester-card__header-meta">
+            <span class="semester-status semester-status--{{ year_one.status if year_one else 'upcoming' }}">{{ year_one.status|capitalize if year_one else 'Not Recorded' }}</span>
+            {% if year_one and year_one.updated_at %}<small>Updated {{ year_one.updated_at.strftime('%d %b %Y') }}</small>{% endif %}
+            {% if can_manage_evaluations and student.status == 'active' %}<button type="button" class="profile-primary-action" data-year-one-edit>Edit Year 1 Record</button>{% endif %}
+        </div>
+    </header>
+    <div class="semester-card__overview year-one-overview">
+        <div class="semester-score-grid">
+            <div class="semester-score semester-score--training">
+                <span><i class="fas fa-person-chalkboard" aria-hidden="true"></i> Training</span>
+                <strong>{{ year_one.training_marks|float|round(1) if year_one else '—' }}<small>/100</small></strong>
+                <p>Raw training marks</p>
+            </div>
+            <div class="semester-score semester-score--ojt">
+                <span><i class="fas fa-industry" aria-hidden="true"></i> OJT</span>
+                <strong>{{ year_one.ojt_marks|round(1) if year_one else '—' }}<small>/90</small></strong>
+                <p>Nine competencies · 10 marks each</p>
+            </div>
+        </div>
+    </div>
+    {% if not year_one %}<p class="year-one-empty profile-section-meta">No Year 1 marks have been recorded.</p>{% endif %}
+    {% with rotation_title='Year 1 Rotation Profile', rotation_record_key='year-one', year_one_rotation=can_manage_evaluations and student.status == 'active', evaluation={'semester': 1}, placements={1: year_one.rotation if year_one else dict(student, skills=[], achievements=[], start_date=none, end_date=none, days=none)}, can_manage_evaluations=false %}
+        {% include 'partials/student_profile/placements.html' %}
+    {% endwith %}
+    <div class="ojt-breakdown">
+        <div class="ojt-breakdown__heading"><div><span class="profile-section-kicker">On-the-job training</span><h4>Competency breakdown</h4></div></div>
+        <div class="ojt-metric-grid">
+            {% for field, label, icon in year_one_metrics %}
+            {% set value = year_one.scores.get(field, 0)|float if year_one else none %}
+            <div class="ojt-metric">
+                <div class="ojt-metric__label"><span><i class="fas {{ icon }}" aria-hidden="true"></i></span><p>{{ label }}</p><strong>{{ value|round(1) if value is not none else '—' }}</strong></div>
+                <div class="ojt-metric__track"><span style="width: {{ value * 10 if value is not none else 0 }}%"></span></div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <footer class="semester-card__footer">
+        {% if can_manage_evaluations and current_semester is not defined %}<a href="{{ url_for('evaluations.year_one_evaluation', student_id=student.id, _anchor='year-1') }}">View evaluation sheet <i class="fas fa-arrow-right" aria-hidden="true"></i></a>{% else %}<span>Year 1 training record</span>{% endif %}
+    </footer>
+</article>

@@ -303,21 +303,18 @@ class DataIntegrityTests(unittest.TestCase):
         self.assertTrue(check_password_hash(password_hash, 'new-strong-password'))
         self.assertEqual(connection.commits, 1)
 
-    def test_student_and_initial_semester_rollback_together(self):
-        cursor = FakeCursor(fail_on_evaluation_insert=True)
+    def test_new_student_starts_in_year_one_without_a_semester(self):
+        cursor = FakeCursor()
         connection = FakeConnection(cursor)
-        payload = {
-            'first_name': 'Trainee', 'middle_name': '', 'surname': '', 'ticket_no': 'T-1',
-            'gender': 'Male', 'mobile_no': '', 'status': 'active',
-        }
+        payload = {'first_name': 'Trainee', 'middle_name': '', 'surname': '',
+                   'ticket_no': 'T-1', 'gender': 'Male', 'mobile_no': '', 'status': 'active'}
         with patch('models.students.repository.get_db_connection', return_value=connection):
-            with self.assertRaises(RuntimeError):
-                add_student(payload)
-        self.assertEqual(connection.commits, 0)
-        self.assertEqual(connection.rollbacks, 1)
+            add_student(payload)
+        self.assertFalse(any('INSERT INTO student_evaluations' in query for query in cursor.queries))
+        self.assertEqual(connection.commits, 1)
 
     def test_promotion_locks_and_conditionally_completes_semester(self):
-        cursor = FakeCursor(fetch_results=[{'status': 'active'}, {'id': 9, 'semester': 2}])
+        cursor = FakeCursor(fetch_results=[{'status': 'active'}, {'id': 9, 'semester': 2, 'marks_saved_at': '2026-11-23'}])
         connection = FakeConnection(cursor)
         with patch('models.evaluations.lifecycle.get_db_connection', return_value=connection):
             success, _ = promote_student_semester(4)
@@ -332,7 +329,7 @@ class DataIntegrityTests(unittest.TestCase):
         records = [{
             'student_id': 1, 'semester': 1, 'semester_status': 'completed',
         }]
-        with patch('models.evaluations.lifecycle.get_db_connection', return_value=connection):
+        with patch('models.evaluations.lifecycle.get_db_connection', return_value=connection), patch('models.evaluations.lifecycle.resolve_annual_marks', return_value={field: 0 for field in ('training_marks','score_attendance','score_suggestions','score_projects','score_recognitions','score_safety','score_discipline','score_bits_attendance','score_equipment','score_shop_task','score_function_output')}):
             count = bulk_upsert_evaluations(records)
         self.assertEqual(count, 1)
 

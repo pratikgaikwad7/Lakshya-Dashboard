@@ -1,6 +1,9 @@
         <!-- Main Content Area -->
         <main class="evaluation-list-main flex-1 overflow-auto">
             <div class="evaluation-list-content max-w-full mx-auto">
+                <div class="evaluation-cohort-context"><a href="{{ url_for('evaluations.list_evaluations') }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> All evaluation batches</a><span>{{ batch.student_count }} students in {{ batch.academic_year }} · {{ batch.batch_label }}</span></div>
+                {% for category, message in get_flashed_messages(with_categories=true) %}<p class="batch-stage-guidance" role="status">{{ message }}</p>{% endfor %}
+{% include 'partials/evaluations/batch_journey.html' %}
                 <!-- Table Container -->
                 <div class="evaluation-data-card overflow-hidden">
                     <div class="evaluation-data-scroll overflow-x-auto">
@@ -9,15 +12,15 @@
                                 <tr>
                                     <th class="evaluation-row-number text-center" scope="col">Sr. No.</th>
                                     <th class="px-4 py-3 text-left text-[10px] font-bold text-slate-500 uppercase tracking-wider">Student Profile</th>
-                                    <th class="px-4 py-3 text-left text-[10px] font-bold text-slate-500 uppercase tracking-wider">Semester</th>
+                                    <th class="px-4 py-3 text-left text-[10px] font-bold text-slate-500 uppercase tracking-wider">{{ 'Course stage' if selected_stage == 0 else 'Semester' }}</th>
                                     <th class="px-4 py-3 text-left text-[10px] font-bold text-slate-500 uppercase tracking-wider">Location</th>
                                     <th class="px-4 py-3 text-left text-[10px] font-bold text-slate-500 uppercase tracking-wider">Department</th>
                                     <th class="px-4 py-3 text-left text-[10px] font-bold text-slate-500 uppercase tracking-wider">BITS Stream</th>
                                     <th class="px-4 py-3 text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider">Status</th>
-                                    <th class="px-3 py-3 text-center text-[10px] font-bold text-amber-700 uppercase tracking-wider bg-amber-50">Training (20)</th>
-                                    <th class="px-3 py-3 text-center text-[10px] font-bold text-purple-700 uppercase tracking-wider bg-purple-50">BITS CGPA (30)</th>
-                                    <th class="px-3 py-3 text-center text-[10px] font-bold text-sky-700 uppercase tracking-wider bg-blue-50">OJT (50)</th>
-                                    <th class="px-3 py-3 text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider bg-slate-100">Total</th>
+                                    <th class="px-3 py-3 text-center text-[10px] font-bold text-amber-700 uppercase tracking-wider bg-amber-50">Annual Training ({{ 100 if selected_stage == 0 else 20 }})</th>
+                                    {% if selected_stage != 0 %}<th class="px-3 py-3 text-center text-[10px] font-bold text-purple-700 uppercase tracking-wider bg-purple-50">BITS CGPA (30)</th>{% endif %}
+                                    <th class="px-3 py-3 text-center text-[10px] font-bold text-sky-700 uppercase tracking-wider bg-blue-50">Annual OJT ({{ 90 if selected_stage == 0 else 50 }})</th>
+                                    {% if selected_stage != 0 %}<th class="px-3 py-3 text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider bg-slate-100">Total</th>{% endif %}
                                     <th class="px-4 py-3 text-center text-[10px] font-bold text-slate-500 uppercase tracking-wider">Action</th>
                                 </tr>
                             </thead>
@@ -26,7 +29,7 @@
                                 <tr class="evaluation-data-row transition-colors group">
                                     <td class="evaluation-row-number text-center" aria-label="Serial number {{ loop.index }}">{{ loop.index }}</td>
                                     <td class="px-4 py-3 whitespace-nowrap">
-                                        <a href="{{ url_for('evaluations.student_progress_profile', student_id=student.id) }}" class="flex items-center cursor-pointer group">
+                                        <a href="{{ url_for('evaluations.student_progress_profile', student_id=student.id, _anchor='year-1' if selected_stage == 0 else 'semester-' ~ selected_stage) }}" class="flex items-center cursor-pointer group">
                                             <div class="evaluation-student-avatar flex-shrink-0 flex items-center justify-center text-white font-bold text-xs transition-shadow">
                                                 {{ student.employee_name[0]|upper }}
                                             </div>
@@ -38,8 +41,8 @@
                                     </td>
                                     
                                     <td class="px-4 py-3 whitespace-nowrap">
-                                        <div class="text-sm font-bold text-slate-800">Sem {{ student.semester or '-' }}</div>
-                                        <div class="text-[10px] text-slate-500 capitalize">{{ student.semester_status or 'N/A' }}</div>
+                                        <div class="text-sm font-bold text-slate-800">{{ 'Year 1' if selected_stage == 0 else 'Sem ' ~ selected_stage }}</div>
+                                        <div class="text-[10px] text-slate-500 capitalize">{{ student.semester_status or 'Not started' }}</div>
                                     </td>
 
                                     <td class="px-4 py-3 whitespace-nowrap">
@@ -78,18 +81,19 @@
                                     </td>
 
                                     <td class="px-3 py-3 whitespace-nowrap text-center bg-amber-50/50 group-hover:bg-amber-50 transition-colors">
-                                        <span class="text-sm font-bold text-amber-700">{{ student.final_eval.training_total | round(1) }}</span>
+                                        <span class="text-sm font-bold text-amber-700">{{ student.final_eval.training_total | round(1) if student.marks_saved_at or student.annual_marks_saved_at else '—' }}</span>
                                     </td>
-                                    <td class="px-3 py-3 whitespace-nowrap text-center bg-purple-50/50 group-hover:bg-purple-50 transition-colors">
-                                        <span class="text-sm font-bold text-purple-700">{{ student.final_eval.bits_total | round(2) }}</span>
+                                    {% if selected_stage != 0 %}<td class="px-3 py-3 whitespace-nowrap text-center bg-purple-50/50 group-hover:bg-purple-50 transition-colors">
+                                        <span class="text-sm font-bold text-purple-700">{{ student.final_eval.bits_total | round(2) if student.marks_saved_at else '—' }}</span>
                                     </td>
-                                    <td class="px-3 py-3 whitespace-nowrap text-center bg-blue-50/50 group-hover:bg-blue-50 transition-colors">
-                                        <span class="text-sm font-bold text-blue-700">{{ student.final_eval.ojt_total | round(1) }}</span>
+                                    {% endif %}<td class="px-3 py-3 whitespace-nowrap text-center bg-blue-50/50 group-hover:bg-blue-50 transition-colors">
+                                        <span class="text-sm font-bold text-blue-700">{{ student.final_eval.ojt_total | round(1) if student.marks_saved_at or student.annual_marks_saved_at else '—' }}</span>
                                     </td>
-                                    <td class="px-3 py-3 whitespace-nowrap text-center bg-slate-50 group-hover:bg-slate-100 transition-colors">
-                                        <span class="text-base font-extrabold text-slate-900">{{ student.final_eval.grand_total | round(1) }}</span>
+                                    {% if selected_stage != 0 %}<td class="px-3 py-3 whitespace-nowrap text-center bg-slate-50 group-hover:bg-slate-100 transition-colors">
+                                        <span class="text-base font-extrabold text-slate-900">{{ student.final_eval.grand_total | round(1) if student.marks_saved_at else '—' }}</span>
                                     </td>
 
+                                    {% endif %}
                                     <!-- Action Column Logic -->
                                     <td class="px-4 py-3 whitespace-nowrap text-center">
                                         {% if student.student_status == 'dropped' %}
@@ -100,17 +104,19 @@
                                              <button disabled class="inline-flex items-center bg-blue-100 text-blue-700 px-4 py-1.5 rounded-md text-xs font-bold border border-blue-200 cursor-not-allowed">
                                                 <i class="fas fa-check-circle mr-1.5"></i> Completed
                                             </button>
+                                        {% elif selected_stage != 0 and not student.semester %}
+                                            <span class="batch-stage-not-started" title="Start this semester through batch progression before entering marks.">Not started</span>
                                         {% else %}
-                                            <a href="{{ url_for('evaluations.evaluation_sheet', student_id=student.id, semester=student.semester) if student.semester else url_for('evaluations.evaluation_sheet', student_id=student.id) }}"
+                                            <a href="{{ url_for('evaluations.year_one_evaluation', student_id=student.id) if selected_stage == 0 else url_for('evaluations.evaluation_sheet', student_id=student.id, semester=selected_stage) }}"
                                                class="evaluation-row-action inline-flex items-center text-white text-xs font-bold">
-                                                <i class="fas fa-edit mr-1.5"></i> Evaluate
+                                                <i class="fas fa-edit mr-1.5"></i> {{ 'View' if student.semester_status == 'completed' and selected_stage != 0 else 'Enter marks' }}
                                             </a>
                                         {% endif %}
                                     </td>
                                 </tr>
                                 {% else %}
                                 <tr>
-                                    <td colspan="12" class="text-center py-10 text-slate-500">
+                                    <td colspan="{{ 10 if selected_stage == 0 else 12 }}" class="text-center py-10 text-slate-500">
                                         <i class="fas fa-filter text-2xl mb-2 text-slate-300"></i>
                                         <p>No records found matching your filters.</p>
                                     </td>

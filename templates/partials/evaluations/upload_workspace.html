@@ -1,0 +1,57 @@
+{% if not batch_scoped %}
+<section class="batch-picker" aria-labelledby="activeBatchesTitle">
+    <div class="batch-picker__heading"><div><h2 id="activeBatchesTitle">1. Choose a batch</h2><p>Each batch has its own marks, student roster and promotion.</p></div><span class="batch-workspace__scope">{{ 'Your assigned plant' if current_user.role == 'SDC Coordinator' else 'All plants' }}</span></div>
+    <nav class="batch-picker__list" aria-label="Active batches">
+    {% for cohort in workspace.cohorts %}
+        <a href="{{ url_for('evaluations.upload_evaluations_excel', batch=cohort.batch_year, batch_no=cohort.batch_key) }}" {% if cohort.batch_year == workspace.selected_batch and cohort.batch_key == workspace.selected_batch_key %}aria-current="page"{% endif %}>
+            <span>{{ cohort.batch_year }}–{{ ((cohort.batch_year + 1)|string)[-2:] }}</span><strong>{{ 'Batch ' ~ cohort.batch_no if cohort.batch_no is not none else 'Batch not recorded' }}</strong><small>{{ cohort.total }} active students</small>
+        </a>
+    {% else %}<p>No active batches are available to your account.</p>{% endfor %}
+    </nav>
+</section>
+
+{% endif %}
+{% if workspace.selected_batch is not none %}
+<section class="batch-workspace" aria-labelledby="batchReviewTitle" id="batchReview">
+    <div class="batch-workspace__heading">
+        <div><h2 id="batchReviewTitle">{{ 1 if batch_scoped else 2 }}. {{ workspace.selected_batch }}–{{ ((workspace.selected_batch + 1)|string)[-2:] }} · {{ 'Batch ' ~ workspace.selected_batch_no if workspace.selected_batch_no is not none else 'Batch not recorded' }}</h2><p>{{ workspace.stage.label }} · Only students in this batch and stage are listed.</p></div>
+        {% if not batch_scoped %}
+        <form method="get" class="batch-workspace__filters">
+            <input type="hidden" name="batch" value="{{ workspace.selected_batch }}"><input type="hidden" name="batch_no" value="{{ workspace.selected_batch_key }}">
+            <label>Course year &amp; semester<select name="stage" data-workspace-filter>{% for stage in workspace.stages %}<option value="{{ stage.stage }}" {% if stage.stage == workspace.selected_stage %}selected{% endif %}>{{ stage.label }}</option>{% endfor %}</select></label>
+            <button type="submit" class="batch-workspace__secondary">View</button>
+        </form>
+        {% endif %}
+    </div>
+    <dl class="batch-workspace__counts">
+        <div><dt>Students in this stage</dt><dd>{{ workspace.counts.total }}</dd></div>
+        <div><dt>Marks saved</dt><dd>{{ workspace.counts.saved }}</dd></div>
+        <div><dt>Remaining to upload</dt><dd>{{ workspace.counts.pending }}</dd></div>
+        <div><dt>Ready to {{ 'promote' if workspace.next_stage else 'complete' }}</dt><dd>{{ workspace.counts.eligible }}</dd></div>
+    </dl>
+    <div class="batch-workspace__actions">
+        <div class="batch-workspace__downloads">
+            <a class="batch-workspace__secondary" href="{{ url_for('evaluations.download_evaluation_roster', batch=workspace.selected_batch, batch_no=workspace.selected_batch_key, stage=workspace.selected_stage, remaining=1) }}" {% if not workspace.counts.pending %}aria-disabled="true" tabindex="-1"{% endif %}><i class="fas fa-download" aria-hidden="true"></i> Download pending roster</a>
+            <a class="batch-workspace__link" href="{{ url_for('evaluations.download_evaluation_roster', batch=workspace.selected_batch, batch_no=workspace.selected_batch_key, stage=workspace.selected_stage, remaining=0) }}">All students in this stage</a>
+            <a class="batch-workspace__secondary" href="#uploadFileTitle"><i class="fas fa-upload" aria-hidden="true"></i> Upload completed file</a>
+        </div>
+
+    </div>
+    <details class="batch-student-details" {% if request.args.get('show') or request.args.get('page') %}open{% endif %}><summary>View student list <span>{{ workspace.counts.pending }} pending · {{ workspace.counts.saved }} saved</span></summary>
+    <nav class="batch-workspace__tabs" aria-label="Filter evaluation submissions">
+        {% for value, label, count in [('pending','Remaining', workspace.counts.pending), ('saved','Marks saved', workspace.counts.saved), ('all','All students',workspace.counts.total)] %}
+        <a href="{{ url_for('evaluations.upload_evaluations_excel', batch=workspace.selected_batch, batch_no=workspace.selected_batch_key, stage=workspace.selected_stage, show=value) }}#batchReview" {% if workspace.show == value %}aria-current="page"{% endif %}>{{ label }} <span>{{ count }}</span></a>
+        {% endfor %}
+    </nav>
+    <div class="batch-workspace__table-wrap batch-workspace__students">
+        <table class="batch-workspace__table">
+            <thead><tr><th>Student</th><th>Ticket number</th><th>Plant</th><th>Evaluation</th><th>Next step</th></tr></thead>
+            <tbody>{% for row in workspace.students %}
+                <tr><td><a class="batch-workspace__student" href="{{ url_for('evaluations.student_progress_profile', student_id=row.id, _anchor='year-1' if workspace.selected_stage == 0 else 'semester-' ~ workspace.selected_stage) }}">{{ row.employee_name }}</a></td><td>{{ row.ticket_no }}</td><td>{{ (row.plant_location or 'Not Recorded').replace('_',' ') }}</td><td><span class="batch-submission {% if row.saved %}is-saved{% endif %}">{{ 'Marks saved' if row.saved else 'Remaining' }}</span></td><td>{{ ('Ready to promote' if workspace.next_stage else 'Ready to complete') if row.eligible else row.reason }}</td></tr>
+            {% else %}<tr><td colspan="5" class="batch-workspace__empty">{% if workspace.show == 'pending' %}No students are waiting for marks in this stage.{% elif workspace.show == 'saved' %}No marks have been saved for this stage yet.{% else %}No active students in this batch.{% endif %}</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    {% if workspace.pages > 1 %}<div class="batch-workspace__pagination"><span>Page {{ workspace.page }} of {{ workspace.pages }} · {{ workspace.filtered_total }} students</span><div>{% if workspace.page > 1 %}<a class="batch-workspace__secondary" href="{{ url_for('evaluations.upload_evaluations_excel', batch=workspace.selected_batch, batch_no=workspace.selected_batch_key, stage=workspace.selected_stage, show=workspace.show, page=workspace.page - 1) }}#batchReview">Previous</a>{% endif %}{% if workspace.page < workspace.pages %}<a class="batch-workspace__secondary" href="{{ url_for('evaluations.upload_evaluations_excel', batch=workspace.selected_batch, batch_no=workspace.selected_batch_key, stage=workspace.selected_stage, show=workspace.show, page=workspace.page + 1) }}#batchReview">Next</a>{% endif %}</div></div>{% endif %}
+</details>
+</section>
+{% endif %}

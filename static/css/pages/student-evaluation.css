@@ -636,3 +636,73 @@ body {
 
 .evaluation-list-back:hover { color: #fff; background: rgba(255, 255, 255, .12); }
 .evaluation-list-back:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+
+/* Batch-first evaluation navigation uses the existing evaluation palette. */
+.evaluation-batches-page{margin:0;min-height:100vh}
+.evaluation-batches-nav{display:flex;width:min(1400px,calc(100% - 48px));min-height:76px;margin:auto;align-items:center;justify-content:space-between;gap:24px}
+.evaluation-batches-nav>div{display:flex;align-items:center;gap:18px}
+.evaluation-batches-nav h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.025em}
+.evaluation-batches-upload{display:inline-flex;min-height:40px;align-items:center;gap:9px;padding:10px 14px;border:1px solid #406284;border-radius:8px;color:#fff;background:#15385c;font-size:12px;font-weight:600;text-decoration:none}
+.evaluation-batches-upload:hover{background:#214c77}
+.evaluation-batches-main{width:min(1400px,calc(100% - 48px));margin:auto;padding:36px 0 56px}
+.evaluation-batches-intro h2{margin:0;font-size:26px;letter-spacing:-.025em;font-weight:700}
+.evaluation-batches-intro p{margin:10px 0 0;color:#52657c;font-size:14px;line-height:1.6}
+.evaluation-batch-section{margin-top:36px}
+.evaluation-batch-section__heading{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
+.evaluation-batch-section__heading h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.015em}
+.evaluation-batch-section__heading>span{color:#64748b;font-size:12px}
+.evaluation-batch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.evaluation-batch-card{display:block;min-width:0;padding:24px;border:1px solid #d8e2ee;border-radius:14px;background:#fff;color:var(--evaluation-ink);text-decoration:none;transition:border-color 150ms ease,background-color 150ms ease}
+.evaluation-batch-card:hover{border-color:#8caeda;background:#fbfdff}
+.evaluation-batch-card:focus-visible,.evaluation-batches-nav a:focus-visible{outline:3px solid #2474f0;outline-offset:4px}
+.evaluation-batch-card__top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.evaluation-batch-card h3{margin:0;font-size:24px;font-weight:700;letter-spacing:-.025em}
+.evaluation-batch-card__status{padding:5px 8px;border-radius:6px;background:#edf4ff;color:#24539a;font-size:11px;font-weight:600}
+.evaluation-batch-card__status.is-completed{background:#ecfdf5;color:#146049}
+.evaluation-batch-card__number{margin:10px 0 28px;font-size:14px;color:#52657c}
+.evaluation-batch-card__footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding-top:18px;border-top:1px solid #e8eef5;font-size:12px;color:#52657c}
+.evaluation-batch-card__footer strong{color:#172033;font-size:18px;font-variant-numeric:tabular-nums;margin-right:3px}
+.evaluation-batch-card__open{display:flex;align-items:center;gap:8px;color:var(--evaluation-blue);font-size:12px;font-weight:600}
+.evaluation-batches-empty{grid-column:1/-1;margin:0;padding:24px;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:13px;background:#f8fafc}
+.evaluation-cohort-context{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:0 0 18px;color:#52657c;font-size:12px}
+.evaluation-cohort-context a{color:var(--evaluation-blue);font-weight:600;text-decoration:none}
+@media(max-width:1050px){.evaluation-batch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.evaluation-batches-nav{width:calc(100% - 32px);gap:12px}.evaluation-batches-nav>div{gap:10px}.evaluation-batches-nav h1{font-size:18px}.evaluation-batches-upload{font-size:11px;padding:9px}.evaluation-batches-main{width:calc(100% - 32px);padding-top:26px}.evaluation-batch-grid{grid-template-columns:1fr}.evaluation-batches-intro h2{font-size:23px}.evaluation-cohort-context{align-items:flex-start;flex-direction:column;gap:8px}}
+
+.evaluation-batch-tabs{display:flex;gap:28px;border-bottom:1px solid #cfdbe9}
+.evaluation-batch-tabs a{display:flex;min-height:48px;align-items:center;gap:9px;padding:0 0 14px;border-bottom:3px solid transparent;color:#52657c;font-size:14px;font-weight:600;text-decoration:none}
+.evaluation-batch-tabs a[aria-current="page"]{border-bottom-color:var(--evaluation-blue);color:var(--evaluation-blue)}
+.evaluation-batch-tabs a:hover{color:var(--evaluation-blue)}
+.evaluation-batch-tabs a:focus-visible{outline:2px solid var(--evaluation-blue);outline-offset:4px}
+.evaluation-batch-tabs span{padding:3px 7px;border-radius:6px;background:#e2eaf4;color:#475569;font-size:11px;font-variant-numeric:tabular-nums}
+.evaluation-batch-tabs a[aria-current="page"] span{background:#dbeafe;color:#1e40af}
+.evaluation-batch-tabs+.evaluation-batch-section{margin-top:24px}
+@media(max-width:480px){.evaluation-batch-tabs{gap:20px}.evaluation-batch-tabs a{font-size:12px;gap:6px}}
+
+.batch-course-journey{margin:0 0 20px;padding:16px;border:1px solid #d8e2ee;border-radius:14px;background:#fff}
+.batch-course-journey .batch-course-journey__label{margin:0 0 10px;color:#4f46e5;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.batch-course-years{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.batch-course-years a{display:flex;flex-direction:column;gap:5px;padding:12px 16px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;text-decoration:none;color:#334155}
+.batch-course-years strong{font-size:14px}.batch-course-years span{font-size:12px;color:#64748b}
+.batch-course-years a[aria-current="page"]{border-color:#4f46e5;background:#eef2ff;color:#4f46e5}
+.batch-course-semesters{display:flex;justify-content:center;gap:40px;position:relative;margin-top:14px;padding:0 8px}
+.batch-course-semesters a{display:grid;grid-template-columns:28px auto;align-items:center;column-gap:10px;row-gap:2px;min-width:100px;color:#64748b;text-decoration:none}
+.batch-course-semesters__node{display:grid;place-items:center;grid-row:1 / 3;width:28px;height:28px;border-radius:50%;background:#e2e8f0;color:#475569;font-size:13px;font-weight:700}
+.batch-course-semesters strong{font-size:13px}.batch-course-semesters small{font-size:11px}
+.batch-course-semesters a.is-completed .batch-course-semesters__node{background:#dcfce7;color:#166534}
+.batch-course-semesters a.is-ongoing .batch-course-semesters__node{background:#e0e7ff;color:#4338ca}
+.batch-course-semesters a[aria-current="page"] .batch-course-semesters__node{outline:2px solid #a5b4fc;outline-offset:4px;background:#4f46e5;color:#fff}
+.batch-course-semesters a[aria-current="page"] strong{color:#4f46e5}
+.batch-course-journey a:hover{border-color:#a5b4fc;color:#4338ca}.batch-course-journey a:focus-visible{outline:2px solid #4f46e5;outline-offset:4px}
+.batch-stage-caption{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:14px}.batch-stage-caption h2{margin:0;font-size:17px;font-weight:700}.batch-stage-caption span,.batch-stage-not-started{font-size:12px;color:#64748b}
+@media(max-width:800px){.batch-course-journey__heading{align-items:flex-start;flex-direction:column;gap:8px}.batch-course-years a{padding:12px 8px}.batch-course-years span{font-size:10px}}
+@media(max-width:540px){.batch-course-journey{padding:16px}.batch-course-years{gap:5px}.batch-course-years a{padding:10px 5px}.batch-course-years strong{font-size:11px}.batch-course-semesters{gap:40px}}
+
+.batch-stage-guidance{margin:0 0 16px;padding:12px 14px;border-radius:8px;background:#eff6ff;color:#334155;font-size:12px;line-height:1.6}.batch-stage-guidance a{color:#1457d9;font-weight:600;text-underline-offset:3px}
+
+.batch-stage-caption__actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.batch-stage-upload{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:9px 14px;border:1px solid #1457d9;border-radius:8px;background:#1457d9;color:#fff;font-size:12px;font-weight:600;text-decoration:none}
+.batch-stage-upload:hover{background:#1047b6}.batch-stage-upload:focus-visible{outline:2px solid #1457d9;outline-offset:3px}
+@media(max-width:600px){.batch-stage-caption{align-items:flex-start;flex-direction:column;gap:10px}.batch-stage-caption__actions{width:100%;justify-content:space-between}}
+
+.batch-stage-upload:disabled{opacity:.45;cursor:not-allowed}

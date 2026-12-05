@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ student.employee_name }} · Semester {{ current_semester }} Evaluation | LAKSHYA</title>
+    <title>{{ student.employee_name }} · {{ 'Semester ' ~ current_semester if current_semester else 'Year 1' }} Evaluation | LAKSHYA</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -31,13 +31,25 @@
                     <span class="profile-section-meta">Semester {{ current_semester }}</span>
                 </div>
 
+                {% if current_semester %}
                 {% include 'partials/evaluations/view_mode.html' %}
                 {% include 'partials/evaluations/edit_form.html' %}
+                {% endif %}
             </section>
         </div>
     </main>
 
+    {% for field, label, limit in placement_fields if field != 'bc_no' %}
+    <datalist id="placement-options-{{ field }}">
+        {% if field == 'plant_location' %}{% include 'partials/plant_options.html' %}{% endif %}
+        {% for option in placement_options.get(field, []) %}<option value="{{ option }}"></option>{% endfor %}
+    </datalist>
+    {% endfor %}
+    {% include 'partials/student_profile/rotation_dialog.html' %}
+    <script src="{{ url_for('static', filename='js/evaluations/student-placements.js') }}"></script>
     <script src="{{ url_for('static', filename='js/components/enterprise-dialog.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/evaluations/sheet.js') }}"></script>
+    {% if current_semester %}<script src="{{ url_for('static', filename='js/evaluations/sheet.js') }}"></script>{% endif %}
+    {% include 'partials/evaluations/year_one_dialog.html' %}
+    <script src="{{ url_for('static', filename='js/evaluations/academic-journey.js') }}"></script>
 </body>
 </html>

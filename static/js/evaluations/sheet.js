@@ -6,7 +6,7 @@ function calculateTotal() {
     const totalScoreDisplay = document.getElementById('totalScoreDisplay');
     let total = 0;
 
-    document.querySelectorAll('#editForm input[name^="score_"]:not([disabled])').forEach(input => {
+    document.querySelectorAll('#editForm input[name^="score_"]').forEach(input => {
         const value = Number.parseFloat(input.value);
         if (!Number.isNaN(value)) {
             total += value;
@@ -168,4 +168,8 @@ function initSheetMotion() {
 document.addEventListener('DOMContentLoaded', () => {
     calculateTotal();
     initSheetMotion();
+});
+
+document.getElementById('annualTrainingToggle')?.addEventListener('change', event => {
+    document.querySelectorAll('[data-annual-score]').forEach(input => { input.disabled = !event.target.checked; });
 });

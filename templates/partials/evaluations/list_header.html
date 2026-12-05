@@ -6,7 +6,7 @@
 
         <div class="evaluation-list-header__inner max-w-full mx-auto h-full flex justify-between items-center">
             <div class="evaluation-list-header__left flex items-center">
-                <a href="{{ url_for('admin.admin_dashboard') }}" class="evaluation-list-back" aria-label="Back to dashboard" title="Back">
+                <a href="{{ url_for('evaluations.list_evaluations') }}" class="evaluation-list-back" aria-label="Back to evaluation batches" title="Back">
                     <i class="fas fa-arrow-left"></i>
                 </a>
                 
@@ -23,7 +23,7 @@
                     <div class="evaluation-list-title__icon">
                         <i class="fas fa-users"></i>
                     </div>
-                    <h1>Evaluations List</h1>
+                    <h1>{{ batch.academic_year }} · {{ batch.batch_label }}</h1>
                 </div>
             </div>
 

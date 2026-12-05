@@ -1,0 +1,67 @@
+<section class="ojt-breakdown semester-placement">
+    {% set rotation = placements[evaluation.semester] %}
+    <div class="ojt-breakdown__heading rotation-heading">
+        <h4><i class="fas fa-building" aria-hidden="true"></i> {{ rotation_title|default('Semester Rotation Profile') }}</h4>
+        {% if year_one_rotation|default(false) %}
+        <button type="button" class="profile-primary-action" data-year-one-edit><i class="fas fa-pen" aria-hidden="true"></i> Edit Rotation</button>
+        {% elif can_manage_evaluations %}
+        {% set edit_values = dict(rotation, start_date=rotation.start_date|string if rotation.start_date else '', end_date=rotation.end_date|string if rotation.end_date else '') %}
+        <button type="button" class="profile-primary-action" data-rotation-edit
+            data-action="{{ url_for('evaluations.save_semester_placement', student_id=student.id, semester=evaluation.semester, placement_id=rotation.id|default(none)) }}"
+            data-semester="{{ rotation_record_key|default(evaluation.semester) }}" data-values='{{ edit_values|tojson }}'><i class="fas fa-pen" aria-hidden="true"></i> Edit Rotation</button>
+        {% endif %}
+    </div>
+    <div class="rotation-report">
+    <div class="rotation-report__details">
+    <dl class="identity-grid rotation-fields">
+        {% for field, label, limit in placement_fields if field != 'plant_location' %}
+        <div><dt>{{ label }}</dt><dd>{{ rotation[field] or 'Not Recorded' }}</dd></div>
+        {% endfor %}
+    </dl>
+
+    <dl class="rotation-dates">
+        <div>
+            <dt><i class="fas fa-calendar-day" aria-hidden="true"></i> Rotation start date</dt>
+            <dd>{% if rotation.start_date %}<time datetime="{{ rotation.start_date.isoformat() }}">{{ rotation.start_date.strftime('%d %b %Y') }}</time>{% else %}Not Recorded{% endif %}</dd>
+        </div>
+        <div>
+            <dt><i class="fas fa-calendar-check" aria-hidden="true"></i> Rotation end date</dt>
+            <dd>{% if rotation.end_date %}<time datetime="{{ rotation.end_date.isoformat() }}">{{ rotation.end_date.strftime('%d %b %Y') }}</time>{% elif rotation.start_date %}Ongoing{% else %}Not Recorded{% endif %}</dd>
+        </div>
+        <div>
+            <dt><i class="fas fa-clock" aria-hidden="true"></i> Rotation period</dt>
+            <dd>{% if rotation.days %}{{ rotation.days }} {{ 'day' if rotation.days == 1 else 'days' }}{% elif rotation.start_date %}Ongoing{% else %}Not Recorded{% endif %}</dd>
+        </div>
+    </dl>
+
+    </div>
+    <section class="semester-learning" aria-labelledby="semester-learning-{{ rotation_record_key|default(evaluation.semester) }}">
+        <h5 id="semester-learning-{{ rotation_record_key|default(evaluation.semester) }}">
+            <i class="fas fa-award" aria-hidden="true"></i> Skills &amp; Achievements
+        </h5>
+        <div class="semester-learning__groups">
+            {% for label, entries, icon, list_style in [
+                ('Skills', rotation.skills, 'fa-screwdriver-wrench', 'skills'),
+                ('Achievements', rotation.achievements, 'fa-trophy', 'achievements')
+            ] %}
+            <section class="rotation-learning-group" aria-labelledby="rotation-{{ list_style }}-{{ rotation_record_key|default(evaluation.semester) }}">
+                <h6 id="rotation-{{ list_style }}-{{ rotation_record_key|default(evaluation.semester) }}">
+                    <i class="fas {{ icon }}" aria-hidden="true"></i>
+                    <span>{{ label }}</span>
+                    <span class="rotation-learning-group__count" aria-label="{{ entries|length }} {{ label|lower }}">{{ entries|length }}</span>
+                </h6>
+                {% if entries %}
+                <ul class="semester-learning__{{ list_style }}" role="list">
+                    {% for entry in entries %}
+                    <li>{% if list_style == 'achievements' %}<i class="fas fa-check" aria-hidden="true"></i>{% endif %}<span>{{ entry }}</span></li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="profile-section-meta">Not Recorded</p>
+                {% endif %}
+            </section>
+            {% endfor %}
+        </div>
+    </section>
+    </div>
+</section>
