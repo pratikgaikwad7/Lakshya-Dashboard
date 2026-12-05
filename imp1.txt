@@ -1,0 +1,9 @@
+SECRET_KEY=supersecretkey
+AUTO_CREATE_ADMIN=true
+
+# final setting intentionally overrides the obsolete password above.
+LAKSHYA_BOOTSTRAP_ADMIN_USERNAME=admin
+LAKSHYA_BOOTSTRAP_ADMIN_PASSWORD=1234
+
+# Supabase PostgreSQL session pooler. Replace YOUR_PASSWORD locally.
+DATABASE_URL=postgresql://postgres.shurhthrhslaakaqphky:vishvabodhi@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require
