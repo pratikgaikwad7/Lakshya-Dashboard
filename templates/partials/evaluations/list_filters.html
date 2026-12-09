@@ -58,6 +58,17 @@
                             <input type="search" name="ticket_no" value="{{ filters.ticket_no or '' }}" placeholder="Search Ticket..." class="lakshya-filter-control" autocomplete="off" data-live-search>
                         </div>
 
+                        <div>
+                            <label class="lakshya-filter-label" for="evaluationPlantLocation">Plant Location</label>
+                            <select id="evaluationPlantLocation" name="location" class="lakshya-filter-control" data-auto-filter {% if current_user.role == 'SDC Coordinator' %}disabled{% endif %}>
+                                <option value="">All plants</option>
+                                {% for location in filter_options.locations %}
+                                    <option value="{{ location }}" {% if filters.plant_location == location %}selected{% endif %}>{{ location.replace('_', ' ') }}</option>
+                                {% endfor %}
+                            </select>
+                            {% if current_user.role == 'SDC Coordinator' %}<input type="hidden" name="location" value="{{ filters.plant_location }}">{% endif %}
+                        </div>
+
                         <!-- Semester -->
                         <div>
                             <label class="lakshya-filter-label">Semester</label>

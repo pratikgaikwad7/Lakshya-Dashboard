@@ -50,21 +50,41 @@ class EvaluationBatchNavigationTests(TestCase):
         with (patch('models.user_model.get_user_by_id', return_value=user),
               patch('routes.evaluations.get_evaluation_batches', return_value=[batch()]),
               patch('routes.evaluations.get_filtered_students_for_eval', return_value=[]) as records,
-              patch('routes.evaluations.get_filter_options', return_value={}),
+              patch('routes.evaluations.get_filter_options', return_value={'locations': ['PV_Pune', 'CV_Jamshedpur']}),
               patch('routes.evaluations.get_distinct_semesters', return_value=[1, 2]),
               patch('routes.evaluations.get_gender_options', return_value=['Male'])):
-            response = client.get('/evaluations/batches/2025/2?employee_name=Demo&ticket_no=T-1&semester=2&semester_status=ongoing&year=2023&batch_no=1')
+            response = client.get('/evaluations/batches/2025/2?employee_name=Demo&ticket_no=T-1&semester=2&semester_status=ongoing&year=2023&batch_no=1&location=PV_Pune')
         self.assertEqual(response.status_code, 200)
         filters = records.call_args.args[0]
         self.assertEqual((filters['cohort_year'], filters['cohort_batch']), (2025, 2))
         self.assertEqual((filters['year'], filters['batch_no']), ('2025', '2'))
         self.assertEqual(filters['employee_name'], 'Demo')
         self.assertEqual(filters['semester_status'], 'ongoing')
+        self.assertEqual(filters['plant_location'], 'PV_Pune')
         html = response.get_data(as_text=True)
         self.assertIn('evaluationFilterForm', html)
         self.assertIn('/evaluations/upload-excel?batch=2025&amp;batch_no=2&amp;stage=2&amp;show=all', html)
         self.assertIn('action="/evaluations/batches/2025/2"', html)
         self.assertIn('Reset filters', html)
+        self.assertIn('name="location"', html)
+        self.assertIn('value="PV_Pune" selected>PV Pune</option>', html)
+        self.assertIn('value="CV_Jamshedpur" >CV Jamshedpur</option>', html)
+
+    def test_plant_filter_cannot_override_coordinator_scope(self):
+        client, user = self.client('SDC Coordinator')
+        with (patch('models.user_model.get_user_by_id', return_value=user),
+              patch('routes.evaluations.get_evaluation_batches', return_value=[batch()]),
+              patch('routes.evaluations.get_year_one_students', return_value=[]) as records,
+              patch('routes.evaluations.get_filter_options', return_value={'locations': ['PV_Pune']}) as options,
+              patch('routes.evaluations.get_distinct_semesters', return_value=[]),
+              patch('routes.evaluations.get_gender_options', return_value=[])):
+            response = client.get('/evaluations/batches/2025/2?stage=0&location=CV_Jamshedpur')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(records.call_args.args[0]['plant_location'], 'PV_Pune')
+        options.assert_called_once_with(plant_location_restriction='PV_Pune')
+        html = response.get_data(as_text=True)
+        self.assertIn('data-auto-filter disabled', html)
+        self.assertIn('<input type="hidden" name="location" value="PV_Pune">', html)
 
     def test_cohort_scope_is_in_sql_even_for_missing_year_or_batch(self):
         conditions, params = _build_filter_conditions({'cohort_year': 2025, 'cohort_batch': 2})
@@ -142,6 +162,8 @@ class EvaluationBatchNavigationTests(TestCase):
         self.assertNotIn('BITS CGPA (30)', html)
         self.assertIn('76.0', html)
         self.assertIn('18.89', html)
+        self.assertIn('>PV Pune</div>', html)
+        self.assertNotIn('>PV_Pune<', html)
         semesters.assert_not_called()
         self.assertEqual(year_one.call_args.args[0]['selected_stage'], 0)
 
